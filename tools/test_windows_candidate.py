@@ -17,8 +17,8 @@ class Evidence(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         var = runpy.run_path("tools/update-feed.py")["cmake_var"]
-        # (Windows 0.109.2) the development build names its setup without the label (packaging/windows/win-setup.sh); the
-        # evidence tool gives it the release name, with the label, for its preview of the update file
+        # the development build has a name of its own for its setup (packaging/windows/win-setup.sh); the evidence tool gives it the
+        # release's name for its preview of the update file (0.116.0: tools/file_names.py)
         self.setup = self.root / f"Quillbinder-{var('APP_VERSION_WINDOWS')}-full-windows-x64-setup.exe"
         self.setup.write_bytes(b"fixture")
         digest = hashlib.sha256(b"fixture").hexdigest()

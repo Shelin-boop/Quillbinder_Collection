@@ -1,6 +1,6 @@
 # {{APP}} Quick Start Guide
 
-{{APP}} is a writing program for long texts. If you have worked with other binder-based writing programs, most of it will feel familiar: a binder on the left, the editor in the middle, an inspector on the right, and Compile at the end. This guide shows where the important settings are and sums up what {{APP}} can do. The full manual is under **Help > User Manual** (**F1**; it has a contents list and a search); a short tour of the features you may not know yet is in **Help > Welcome Project**.
+{{APP}} is a writing program for long texts. If you have worked with other binder-based writing programs, most of it will feel familiar: a binder on the left, the editor in the middle, an inspector on the right, and Compile at the end. This guide shows where the important settings are and sums up what {{APP}} can do. The full manual is under **Help > User Manual** (**F1**; it has a contents list and a search); a tour of every function, with a small story to try it on, is in **Help > Welcome Project**.
 
 ---
 
@@ -85,14 +85,14 @@
 
 ### Updates and add-ons
 
-{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). A new version comes as its setup program: the program downloads it and starts it when you say so. All versions are on the Releases page of the project page (https://github.com/Shelin-boop/Quillbinder_Collection/releases). **Help > Add-ons and Updates > Add-on Manager…** lists the parts of the program, such as Sticky Notes, the Name Generator, the Scratch Pad, Text Statistics, the import of web pages and old Word files, and the engines of the AI functions, and switches them on and off. Everything is in the setup program (*...-full-{{LABEL}}-windows-x64-setup.exe*); only the AI models and more spelling dictionaries are downloads of their own, which come when you ask for them (**File > Options > General > AI Models** lists the models). An add-on from someone else is a *.qbpkg* file: **Install From File…** in the Add-on Manager (or double-click the file).
+{{APP}} looks for a new version once a day when it starts and sends nothing about you (**Help > Add-ons and Updates > Check for Updates at Startup** switches that off; **Check for Updates Now** looks at once). A new version comes as its setup program: the program downloads it and starts it when you say so. All versions are on the Releases page of the project page (https://github.com/Shelin-boop/Quillbinder_Collection/releases). **Help > Add-ons and Updates > Add-on Manager…** lists the parts of the program, such as Sticky Notes, the Name Generator, the Scratch Pad, Text Statistics, the import of web pages and old Word files, and the engines of the AI functions, and switches them on and off. Everything is in the setup program (*Quillbinder-<version>-Windows.exe*); only the AI models and more spelling dictionaries are downloads of their own, which come when you ask for them (**File > Options > General > AI Models** lists the models). An add-on from someone else is a *.qbpkg* file: **Install From File…** in the Add-on Manager (or double-click the file).
 
 ---
 
 ## Help
 
 - **Help > User Manual** (**F1**): every function, with the menu paths; F1 opens the part that fits what you are looking at, and **Ctrl+F** in its window searches the text.
-- **Help > Welcome Project**: a short project that shows the features listed under "Beyond the usual" and lets you try them.
+- **Help > Welcome Project**: a page for every function, and a small story to try it on.
 - **Help > Mind Map Help**: notes, lines, arrows, and shapes, with pictures and a practice board.
 - **Help > NAS Server and Encryption Guide**: a server for your projects on your NAS, encryption, the locks, and the token (ESP32), step by step.
 - **Help > Encryption of Projects**: what encryption does, what to do when something is lost, and **Decrypt a Project...**.

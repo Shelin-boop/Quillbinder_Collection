@@ -8,7 +8,7 @@
 # (.github/workflows/windows-translation-server.yml and release-windows.yml).
 # QB_TS_REAL=yes: also translates with the real model (3 GB, about 8 GB of memory).
 # The checks install the setup program, open Windows Firewall for it and remove everything again: for a machine that is thrown away.
-# Result: <results>/Quillbinder-Translation-Server-<version>[-<label>]-windows-x64-setup.exe, translation-server.sha256 (its SHA-256),
+# Result: <results>/Quillbinder-<version>-Windows-Translation-Server.exe, translation-server.sha256 (its SHA-256),
 # summary.txt with the lines "check <name>: ok|FAIL <why>", "checks: ...", "result: ok|...", pictures of the window in shots/.
 # Exit status 0 only when everything passed.
 set -u
@@ -46,7 +46,7 @@ ID=quillbinder-translation-server
 NAME="Quillbinder Translation Server"
 VER=$(value APP_VERSION_WINDOWS)
 LABEL=$(value APP_VERSION_LABEL_WINDOWS)
-SETUP="Quillbinder-Translation-Server-$VER${LABEL:+-$LABEL}-windows-x64-setup"
+SETUP="Quillbinder-$VER-Windows-Translation-Server"   # (0.116.0: tools/file_names.py)
 say "version: $VER $LABEL, commit ${GITHUB_SHA:-local}"
 QT=$(cygpath -m "$QT_ROOT_DIR")
 VCPKG=$(cygpath -m "$VCPKG_INSTALLATION_ROOT")

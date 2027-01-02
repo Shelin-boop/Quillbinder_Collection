@@ -5,6 +5,7 @@
 // aside, until the host has everything, so nothing is lost by any interruption: it is worked out again from them.
 #include "core/collab/ClientSession.h"
 
+#include "core/StoryBoard.h"
 #include "core/SyncSafety.h"
 #include "core/collab/HostSession.h"
 #include "core/collab/IndexDiff.h"
@@ -76,7 +77,7 @@ ClientSession::Newer ClientSession::Newer::changedBy(const QJsonArray &list, con
     return n;
 }
 
-// what a change was made from, by key: the version, and of an item's fields and of a section what they were ({} for one whose window had not
+// what a change was made from, by key: the version, and of an item's fields, of a section, and of a story file what they were ({} for one whose window had not
 // taken in the newest state)
 QJsonObject ClientSession::madeFrom(const QList<Unit> &units, const Newer &newer) const
 {
@@ -124,8 +125,16 @@ QJsonObject ClientSession::madeFrom(const QList<Unit> &units, const Newer &newer
             }
         }
         for (const FileOp &f : u.files)
-            if (const PathInfo info = classify(f.path); f.kind != FileOp::RemoveTree && info.capturable() && info.kind != PathKind::Index)
-                add(fileKey(f.path), known(resourcesOfPath(f.path)), QString(), QString());
+            if (const PathInfo info = classify(f.path); f.kind != FileOp::RemoveTree && info.capturable() && info.kind != PathKind::Index) {
+                const QString key = fileKey(f.path);
+                add(key, known(resourcesOfPath(f.path)), QString(), QString());
+                // (0.116.0: of a story file also what it was, so that two changes of it become one: see Reconcile.cpp)
+                if (QJsonObject o = out.value(key).toObject(); story::isPart(f.path) && o.contains(QStringLiteral("v")) && !o.contains(QStringLiteral("was")))
+                    if (const QByteArray was = vault::readOrEmpty(m_cfg.folder + QLatin1Char('/') + f.path); !was.isEmpty()) {
+                        o.insert(QStringLiteral("was"), QString::fromUtf8(was));
+                        out.insert(key, o);
+                    }
+            }
     }
     if (!deleted.isEmpty())
         for (const QString &key : now.keys())

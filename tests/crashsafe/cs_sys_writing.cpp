@@ -171,11 +171,23 @@ void caseSW01()
     }
     const QString beforeUndo = rawText(e->document());
     check(beforeUndo == expected, QStringLiteral("the typed text equals the model"), firstDifference(expected, beforeUndo));
-    for (int i = 0; i < 20; ++i)
-        chooseByMenu(w, QStringLiteral("undo"));
-    for (int i = 0; i < 20; ++i)
-        chooseByMenu(w, QStringLiteral("redo"));
-    check(rawText(e->document()) == beforeUndo, QStringLiteral("20 Undo and 20 Redo give the text back"), firstDifference(beforeUndo, rawText(e->document())));
+    // (2027-01-01) The mouse goes to the menu bar first, as a hand does. A click sent to the menu bar leaves the pointer where it is, and when that was
+    // some pixels beside the entry ("Undo Typing" and "Undo Change" are not equally wide), Qt took the click on the entry for a mouse that had not
+    // moved since the menu opened, and only closed the menu: no Redo was done, all steps were still there.
+    const auto step20 = [&](const QString &name) {
+        for (int i = 0; i < 20; ++i) {
+            QTest::mouseMove(w->menuWidget(), QPoint(w->menuWidget()->width() - 4, w->menuWidget()->height() / 2));
+            settle(20);
+            chooseByMenu(w, name);
+        }
+    };
+    const int steps = e->document()->availableUndoSteps();
+    step20(QStringLiteral("undo"));
+    check(e->document()->availableUndoSteps() == steps - 20 && e->document()->isRedoAvailable(), QStringLiteral("20 Undo take 20 steps back"),
+          QStringLiteral("before %1, now %2 to undo and %3 to redo").arg(steps).arg(e->document()->availableUndoSteps()).arg(e->document()->availableRedoSteps()));
+    step20(QStringLiteral("redo"));
+    check(rawText(e->document()) == beforeUndo, QStringLiteral("20 Undo and 20 Redo give the text back"),
+          QStringLiteral("%1 step(s) left to redo; %2").arg(e->document()->availableRedoSteps()).arg(firstDifference(beforeUndo, rawText(e->document()))));
     for (const QString &profile : {QStringLiteral("slow"), QStringLiteral("fast")})
         typingGate(e, profile, 60, QStringLiteral("S-W01"));
     finishProject(w);

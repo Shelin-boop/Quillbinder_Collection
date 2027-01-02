@@ -3,6 +3,54 @@
 What each version of Quillbinder brought, in short. The user manual (`docs/manual.md`, Help > User
 Manual in the program) describes every function.
 
+## Windows 0.116.0 beta
+
+- **Your NAS server is the main host of every project that you put on it, until you decide otherwise.** While the server is off or being updated, another of your devices stands in, and you go on writing. As soon as the server is there again and has everything that was written
+  meanwhile, it gets the project back: in the next short pause in your typing, a few seconds later, even after a week. Before, it took a minute, and sometimes another device had to be on. You need not close anything, and your other devices can stay off.
+- **Who Appears Where shows every scene of your book with its characters and places.** {{APP}} finds the names from your character and place sheets in the text by itself. **Project > Who Appears Where** opens a table with the scenes from top to bottom and the names from left to right, and it
+  follows while you write.
+- **The Plot Grid shows all threads of your story side by side.** **Project > Plot Grid** has a column for each plot line and a row for each scene, and in each cell a short note on what happens there for this line. Click and type, or write in the panel with a pen or a finger.
+- **The Story Timeline shows your scenes in the order in which they happen.** **Project > Story Timeline** has one row for each character, each place, or each plot line. Looks back, looks ahead, and gaps are marked, with their length.
+- **The books of a series can share their characters, places, and things.** You change a sheet in one book, and the other books take it over when you open them. **Project > Series...** starts a series with the open book or joins one, and a list shows what happens to every sheet before anything does.
+- **Read your book as finished pages, and mark what is to be done.** **Project > Revision Pass** shows the book as it would be printed. Mark passages with the pen (a line under, through, or beside the words, or a ring around them), the mouse, or a finger. Each
+  mark has a kind (Mark, Rewrite, Cut, Check, Idea) and can have a note, typed or written by hand. The text is never changed by a mark.
+- **Every mark becomes an item on a to-do list.** The list stands beside the pages and in the inspector (**Project > Revision To-Do List**). A click on an item shows its passage in the editor, and **Done, Next** takes you through the book. The marked passages have the color
+  of their kind in the text while the list is in front.
+- **The welcome project shows every function, with a small story to try it on.** Its tour has a page for each, 41 instead of 22, and "The Ferry of Ashvale" comes with characters, plot lines, dates, earlier versions, and marks, so that the new views show something at once. **Help > Welcome Project** and **Make a Fresh Copy** bring it.
+- **The server takes a project over alone when the device that stood in is gone without a word.** When your PC is switched off, out of battery, or asleep while it hosts the project, the server goes on with it after two minutes. Before, with three or more devices, a second
+  one had to be on. What was still on the PC arrives when it is on again: a text changed on one side is taken over, and one changed on both sides becomes a question with both versions.
+- **Transfer Hosting... on a device counts for good, as on the server's page.** The device that you choose keeps the project, also when the server is there, until you choose the server again. The window says so for a project on a server.
+- **When you stop the server, it hands a project to the next device that answers.** Before, it asked only the first one in the order. When that was a PC that was asleep or had just been switched off, the tablet in your hands did not become the host: it went on alone, and your other devices did not see its changes before the server was there again.
+- **These rules need {{APP}} 0.116 on your devices and on the server.** Older devices and servers, from 0.113 on, go on working with new ones as before: a PC with 0.115 gives the project back after about a minute.
+- **A device that hosted a project for a while gives it back to your NAS server again.** When {{APP}} was open on the PC while the server was switched off, or its locks were closed, and no other device was there, the PC tried again and again to be made the host. If it
+  hosted the project later, those old tries kept it from giving the project back, for good and without a word: the server only followed, and closing {{APP}} showed "Close and Stop Hosting" each time. A project in that state is put right by the update. No text was lost by it.
+- **The server's page says when the device that hosts a project cannot be reached.** A few seconds after that device was switched off, the page said again that it hosts the project and that "The copy here is up to date".
+- **A device that is alone no longer tries every 15 seconds to be made the host.** It waits until another device is there that can agree. A NAS whose PC is switched off no longer writes to its drives for it all night.
+- **You see who has been missing for long.** An absence of five scenes or more is marked in yellow, with its length. You set how long is long, and can count in chapters: who was missing for ten chapters?
+- **A click on a cell shows the passages, and you correct what was found.** Somebody is only mentioned, is not there at all, or is there although the text never names them. For each name you choose what counts: a nickname, "the captain", or not the word "Rose". No word of your text is changed by it.
+- **You see which thread was dropped, and where it comes back.** A plot line that is silent for long is marked in yellow, with the number of scenes.
+- **It tells you when somebody is in two places at the same time.** The two scenes get a yellow frame, and you say whether that is right.
+- **The timeline counts days as your story does.** Day 1, day 2, ..., real dates with the days of the week, or a calendar of your own with its own months, weekdays, and length of a day.
+- **The three tables belong to the project.** They travel with Live Sync and the NAS server, are in every backup, and are encrypted in an encrypted project. They also work with a project in Scrivener format. Notes that two devices wrote in the same place while they were apart are both kept.
+- **Each book of a series adds what is different in it.** "Lost her left arm" stands in a line of its own at the top of the sheet, every book shows it, and only its own book changes it. A single field can have another value in one book, too: the small mark beside the field changes that.
+- **Two books that change the same field both keep their text.** The mark beside the field shows two versions, and you choose one, or keep both texts one after the other. Earlier values of a field can be brought back.
+- **A book of a series stays whole without the other books.** Every book holds complete sheets of its own, in its project folder and in its backups. Another book that is missing, locked, damaged, or only on another device changes nothing in it, and no book writes into another one. It works in the folder of a sync program, with Live Sync,
+  with a NAS server, and with encrypted projects.
+- **A mark stays at its passage when you rewrite the text around it.** It also follows a passage into another document, and an item whose words are gone says so instead of disappearing. Marks belong to the project: they are in its backups, are encrypted with it, and travel
+  with Live Sync.
+- **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
+  *Quillbinder-0.116.0-Linux-NAS-Server.tar.gz*, and the translation server for Linux and for Windows. The word "beta" stands on the release page and in the program, no longer in the names. **Check for Updates** in earlier versions finds the new files.
+- **Two devices that save the same thing in the same moment both keep what they wrote.** When the device that hosts a shared project saved a sheet of a character, for example, just as another device's version of the same sheet came in, its own version could take the place of the other one
+  without a word. That was a matter of less than a second and very rare; it was so since 0.111. Now you are asked which one stands, as you are when the two devices were apart. The text of a document was safe: only one device writes in it at a time.
+- **Headers, footers, and the table of contents have the right size on every printer.** On a printer with 600 dots per inch they came out at half the size; the text itself and PDF files were right.
+- **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
+- **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.
+- **Colors that you open with a pen stay open.** They closed after half a second when the pen was lifted beside the button.
+- **A long status fits on its card.** On the corkboard, a long status stamped across a card was cut off at both ends. Now it gets a little smaller.
+- **Join a Project always says what is wrong with a copy that cannot be opened.** When that copy was the first line of the list, a click on it did not always bring the sentence. **Leave...** worked all the same.
+- **The text for the Docker app of your NAS asks for this version's server.** In 0.114 and 0.115 for Windows, the buttons of the NAS guide that copy or save the compose text still handed out the one with the server of 0.113. If you set up your server with it, write 0.116 at the end of the line
+  `image:` and deploy again; your projects and devices stay.
+
 ## Windows 0.115.0 beta
 
 - **The NAS server gets a project back also when a file in the project's folder was changed from outside.** After an update to 0.114, one foreign or older file in the folder, for example a copy made by OneDrive, was enough: the PC kept hosting for good, and the

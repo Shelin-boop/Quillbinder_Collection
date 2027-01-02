@@ -1,6 +1,7 @@
 #include "compile/PdfExporter.h"
 
 #include "compile/Look.h"
+#include "compile/PageBook.h"
 #include "compile/Progress.h"
 
 #include "AppInfo.h"
@@ -29,6 +30,7 @@
 #include <mutex>
 #include <algorithm>
 #include <cmath>
+#include <memory>
 
 namespace qb {
 namespace compile {
@@ -81,6 +83,7 @@ struct Placed {
 struct Region {
     QRectF src;                    // in the coordinates of the document
     double y;                      // top on the page
+    int from = 0, to = 0;          // the frame's text in the document (0.116.0: PageBook finds its lines)
 };
 
 // what newBlock gave a block (kept with the block: tables add blocks in the middle)
@@ -866,39 +869,70 @@ bool addPdfNavigationEx(const QString &path, double pageHeightPt, const QList<Pd
 
 namespace {
 
-// Lays the manuscript out on pages and paints them onto `out`. The text is laid
-// out for `layoutDev` (1200 dpi) and painted with the painter scaled to the
-// resolution of `out` (the same device for a PDF file; a printer may differ).
-// Pages outside the range are laid out but not painted.
-bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *out, const PaintRange &range,
-               QList<PdfOutlineItem> *outlineOut, QList<PdfLink> *linksOut, PdfReport *report, QString *error)
+// Lays the manuscript out on pages. The text is laid out for `layoutDev` (1200 dpi) and painted with the painter scaled to the
+// resolution of where it goes (the same device for a PDF file; a printer, or a page on the screen, may differ).
+// 0.116.0: an object that keeps the pages (before, a function that laid out and painted in one go), so that PageBook can paint any
+// page at any time; the steps and the numbers are the same.
+struct Pages {
+    const Manuscript &m;
+    QPaintDevice *layoutDev;
+    const PageSettings &pg;
+    const double pageW, pageH, top, bottom, textW, textH;
+    std::unique_ptr<Builder> builder;
+    QFont tocFont, tocTitleFont;
+    double tocLine = 0, tocTitleH = 0;
+    QList<PageOut> pages;
+    double sepH = 0;
+    QHash<int, int> tocPageOfBlock;
+    QHash<int, double> tocYOfBlock;
+    // 0.112.0: the numbers of the pages. The pages before the text (front matter, title page, contents) are numbered by
+    // themselves; textPage is the page on which the text begins (-1 = the whole file is numbered as one)
+    int textPage = -1;
+
+    Pages(const Manuscript &ms, QPaintDevice *dev)
+        : m(ms), layoutDev(dev), pg(ms.page), pageW(mmPx(pg.widthMm)), pageH(mmPx(pg.heightMm)), top(mmPx(pg.marginTopMm)),
+          bottom(mmPx(pg.marginBottomMm)), textW(pageW - mmPx(pg.marginLeftMm) - mmPx(pg.marginRightMm)), textH(pageH - top - bottom)
+    {
+    }
+    int pageNumber(int i) const { return textPage < 0 ? pg.firstPageNumber + i : i < textPage ? i + 1 : pg.firstPageNumber + i - textPage; }
+    QString pageLabel(int i) const { return look::pageNumberText(pageNumber(i), i < textPage ? 1 : pg.pageNumberStyle); }
+    // facing pages: even numbers stand on left-hand pages, as in a book and in the Word file
+    bool leftHand(int i) const { return pageNumber(i) % 2 == 0; }
+    double leftEdge(int i) const { return mmPx(pg.mirrorMargins && leftHand(i) ? pg.marginRightMm : pg.marginLeftMm); }
+
+    // where the contents are: the next entry and the pages of contents before this one
+    struct TocState {
+        int drawn = 0, pages = 0;
+    };
+    bool make(PdfReport *report, QString *error);
+    void skipToc(int i, TocState &toc) const;
+    void paint(QPainter &painter, int i, TocState &toc, QList<PdfLink> *links) const;
+};
+
+bool Pages::make(PdfReport *report, QString *error)
 {
-    const PageSettings &pg = m.page;
-    const double pageW = mmPx(pg.widthMm), pageH = mmPx(pg.heightMm);
-    const double top = mmPx(pg.marginTopMm), bottom = mmPx(pg.marginBottomMm);
-    const double textW = pageW - mmPx(pg.marginLeftMm) - mmPx(pg.marginRightMm);
-    const double textH = pageH - top - bottom;
     if (textW < mmPx(20) || textH < mmPx(20)) {
         if (error)
             *error = QObject::tr("The page margins leave no room for the text.");
         return false;
     }
 
-    Builder b(m, layoutDev, textW, textH);
+    builder = std::make_unique<Builder>(m, layoutDev, textW, textH);
+    Builder &b = *builder;
     noteStep(report, "the builder made");
     b.report = report;
     b.build();
     progress::tick();
 
     // ------------------------------------------------ contents: how many pages
-    QFont tocFont(m.fontFamily);
+    tocFont = QFont(m.fontFamily);
     tocFont.setPointSizeF(m.fontSize);
-    QFont tocTitleFont(m.headingFontFamily.isEmpty() ? m.fontFamily : m.headingFontFamily);
+    tocTitleFont = QFont(m.headingFontFamily.isEmpty() ? m.fontFamily : m.headingFontFamily);
     tocTitleFont.setPointSizeF(m.fontSize * qMax(1.2, m.headingScale));
     tocTitleFont.setBold(m.headingBold);
     const QFontMetricsF tocFm(tocFont, layoutDev), tocTitleFm(tocTitleFont, layoutDev);
-    const double tocLine = tocFm.lineSpacing() * 1.5;
-    const double tocTitleH = tocTitleFm.lineSpacing() * 3;
+    tocLine = tocFm.lineSpacing() * 1.5;
+    tocTitleH = tocTitleFm.lineSpacing() * 3;
     int tocPages = 0;
     if (m.options.toc && !b.toc.isEmpty()) {
         const int first = int((textH - tocTitleH) / tocLine), per = int(textH / tocLine);
@@ -907,13 +941,9 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
     }
 
     // ------------------------------------------------ the page maker
-    QList<PageOut> pages;
     pages.append(PageOut());
     double cur = 0;              // used height of the text area
-    QList<Placed> carryNotes;    // note lines that did not fit on the page before
-    double sepH = ptPx(look::footnoteSize(m)) * 1.2;
-    QHash<int, int> tocPageOfBlock;
-    QHash<int, double> tocYOfBlock;
+    sepH = ptPx(look::footnoteSize(m)) * 1.2;
 
     // note lines are kept as (block, line) of the notes document
     struct NoteLine {
@@ -1010,11 +1040,11 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
                 newPage();
                 if (i >= headerBands)
                     for (int h = 0; h < headerBands; ++h) {
-                        pages.last().regions.append({bands[h], top + cur});
+                        pages.last().regions.append({bands[h], top + cur, fr->firstPosition(), fr->lastPosition()});
                         cur += bands[h].height();
                     }
             }
-            pages.last().regions.append({bd, top + cur});
+            pages.last().regions.append({bd, top + cur, fr->firstPosition(), fr->lastPosition()});
             pages.last().any = true;
             if (!floating) {
                 cur += bd.height();
@@ -1025,16 +1055,7 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
         }
     };
 
-    // 0.112.0: the numbers of the pages. The pages before the text (front matter, title page, contents) are numbered by
-    // themselves; textPage is the page on which the text begins (-1 = the whole file is numbered as one)
-    int textPage = -1;
     const bool facing = look::facingPages(pg);
-    auto pageNumber = [&](int i) { return textPage < 0 ? pg.firstPageNumber + i : i < textPage ? i + 1 : pg.firstPageNumber + i - textPage; };
-    auto pageLabel = [&](int i) {
-        return look::pageNumberText(pageNumber(i), i < textPage ? 1 : pg.pageNumberStyle);
-    };
-    // facing pages: even numbers stand on left-hand pages, as in a book and in the Word file
-    auto leftHand = [&](int i) { return pageNumber(i) % 2 == 0; };
 
     noteStep(report, "the contents counted");
     const QTextBlock lastBlock = b.doc.lastBlock();
@@ -1161,9 +1182,163 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
     while (pages.size() > 1 && !pages.last().any)
         pages.removeLast();
 
+    noteStep(report, "the pages made");
+    return true;
+}
+
+// a page of contents that is not painted still takes its entries
+void Pages::skipToc(int i, TocState &toc) const
+{
+    if (!pages[i].toc)
+        return;
+    double y = top + (toc.pages == 0 ? tocTitleH : 0);
+    ++toc.pages;
+    while (toc.drawn < builder->toc.size() && y + tocLine <= top + textH + 1) {
+        const TocEntry &e = builder->toc[toc.drawn++];
+        if (tocPageOfBlock.value(e.block, -1) >= 0)
+            y += tocLine;
+    }
+}
+
+// Paints page i: one unit of the painter is one pixel of 1200 dpi, (0, 0) the corner of the sheet
+void Pages::paint(QPainter &painter, int i, TocState &toc, QList<PdfLink> *links) const
+{
+    // (0.116.0: the page is painted in the measures of the layout's device, also on a screen of another density)
+    const auto setFont = [&painter](QFont f) {
+        if (painter.device()->logicalDpiY() != int(kDpi))
+            f.setPixelSize(qMax(1, qRound(f.pointSizeF() * kDpi / 72.0)));
+        painter.setFont(f);
+    };
+    Builder &b = *builder;
+    const PageOut &p = pages[i];
+    const double left = leftEdge(i);
+    if (p.blank)
+        return;
+    const QFontMetricsF tocFm(tocFont, layoutDev), tocTitleFm(tocTitleFont, layoutDev);
+    QFont hf(m.fontFamily);
+    hf.setPointSizeF(look::headerSize(m));
+    const QFontMetricsF hfm(hf, layoutDev);
+    for (const Region &rg : p.regions) {
+        painter.save();
+        painter.translate(left, rg.y - rg.src.y());
+        painter.setClipRect(rg.src.adjusted(-2, -2, 2, 2));
+        b.doc.drawContents(&painter, rg.src.adjusted(-2, -2, 2, 2));
+        painter.restore();
+    }
+    for (const Placed &pl : p.lines) {
+        const QTextLine line = pl.tl->lineAt(pl.line);
+        const QPointF origin(left + pl.tl->position().x(), pl.y - line.y());
+        line.draw(&painter, origin); // pictures in the line included
+    }
+    if (!p.notes.isEmpty()) {
+        const double noteTop = top + textH - p.notesHeight;
+        painter.save();
+        QPen pen(Qt::black);
+        pen.setWidthF(ptPx(0.5));
+        painter.setPen(pen);
+        const double ly = noteTop - sepH * 0.5;
+        painter.drawLine(QPointF(left, ly), QPointF(left + textW * 0.3, ly));
+        painter.restore();
+        for (const Placed &pl : p.notes) {
+            const QTextLine line = pl.tl->lineAt(pl.line);
+            line.draw(&painter, QPointF(left + pl.tl->position().x(), noteTop + pl.y - line.y()));
+        }
+    }
+    if (p.toc) {
+        // the contents: title, entries with dots and page numbers
+        painter.save();
+        double y = top;
+        if (toc.pages == 0) {
+            setFont(tocTitleFont);
+            painter.drawText(QRectF(left, y, textW, tocTitleFm.lineSpacing() * 1.5), Qt::AlignHCenter | Qt::AlignTop,
+                             m.options.tocTitle);
+            y += tocTitleH;
+        }
+        ++toc.pages;
+        setFont(tocFont);
+        while (toc.drawn < b.toc.size() && y + tocLine <= top + textH + 1) {
+            const TocEntry &e = b.toc[toc.drawn++];
+            const int pageIndex = tocPageOfBlock.value(e.block, -1);
+            if (pageIndex < 0)
+                continue;
+            const QString num = pageLabel(pageIndex);
+            const double indent = mmPx(6) * (e.level - 1);
+            const double numW = tocFm.horizontalAdvance(num);
+            const double gap = tocFm.horizontalAdvance(QStringLiteral("   "));
+            const QString title = tocFm.elidedText(e.text, Qt::ElideRight, textW - indent - numW - gap * 2);
+            const double tw = tocFm.horizontalAdvance(title);
+            const double base = y + tocFm.ascent();
+            painter.drawText(QPointF(left + indent, base), title);
+            painter.drawText(QPointF(left + textW - numW, base), num);
+            // dot leaders
+            const double dotW = tocFm.horizontalAdvance(QStringLiteral(". "));
+            QString dots;
+            const int count = int((textW - indent - tw - numW - gap * 2) / qMax(1.0, dotW));
+            for (int d = 0; d < count; ++d)
+                dots += QStringLiteral(". ");
+            painter.drawText(QPointF(left + textW - numW - gap - tocFm.horizontalAdvance(dots), base), dots);
+            if (links)
+                links->append({i, pxPt(left + indent), pxPt(y), pxPt(left + textW), pxPt(y + tocLine),
+                          {pageIndex, pxPt(tocYOfBlock.value(e.block))}});
+            y += tocLine;
+        }
+        painter.restore();
+    }
+    // header and footer
+    const bool front = i < textPage;
+    const bool showHf = !(i == 0 && !pg.headerOnFirstPage) && !(p.chapterStart && !pg.headerOnChapterPages)
+                        && !(front && pg.frontPages != PageSettings::Roman) && (front || !p.toc);
+    if (showHf) {
+        const QString number = pageLabel(i);
+        auto txt = [&](QString s) {
+            s.replace(QLatin1String("<$p>"), number);
+            s.replace(QLatin1String("<$pages>"), QString::number(pages.size() - qMax(0, textPage)));
+            return s;
+        };
+        QString hl = txt(pg.headerLeft), hc = txt(pg.headerCenter), hr = txt(pg.headerRight);
+        QString fl = txt(pg.footerLeft), fc = txt(pg.footerCenter), fr = txt(pg.footerRight);
+        if (pg.mirrorHeaders) {
+            // facing pages: the left texts on left-hand pages, the right texts on right-hand pages
+            if (leftHand(i)) {
+                hr.clear();
+                fr.clear();
+            } else {
+                hl.clear();
+                fl.clear();
+            }
+        } else if (pg.mirrorSides && leftHand(i)) {
+            // typed as on a right-hand page: inside on the left, outside on the right
+            qSwap(hl, hr);
+            qSwap(fl, fr);
+        }
+        painter.save();
+        setFont(hf);
+        const double line = hfm.height() / kDpi * 25.4;
+        const double hy = mmPx(look::headerDistanceMm(pg.marginTopMm, line));
+        const double fy = pageH - mmPx(look::headerDistanceMm(pg.marginBottomMm, line)) - hfm.height();
+        const QRectF hr1(left, hy, textW, hfm.height()), fr1(left, fy, textW, hfm.height());
+        painter.drawText(hr1, Qt::AlignLeft | Qt::AlignVCenter, hl);
+        painter.drawText(hr1, Qt::AlignHCenter | Qt::AlignVCenter, hc);
+        painter.drawText(hr1, Qt::AlignRight | Qt::AlignVCenter, hr);
+        painter.drawText(fr1, Qt::AlignLeft | Qt::AlignVCenter, fl);
+        painter.drawText(fr1, Qt::AlignHCenter | Qt::AlignVCenter, fc);
+        painter.drawText(fr1, Qt::AlignRight | Qt::AlignVCenter, fr);
+        painter.restore();
+    }
+}
+
+// The pages of the manuscript onto `out`. Pages outside the range are laid out but not painted.
+bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *out, const PaintRange &range,
+               QList<PdfOutlineItem> *outlineOut, QList<PdfLink> *linksOut, PdfReport *report, QString *error)
+{
+    Pages all(m, layoutDev);
+    if (!all.make(report, error))
+        return false;
+    const QList<PageOut> &pages = all.pages;
+    Builder &b = *all.builder;
+
     // ------------------------------------------------ painting
     QPainter painter;
-    noteStep(report, "the pages made");
     if (!painter.begin(out)) {
         if (error)
             *error = QObject::tr("The pages could not be painted.");
@@ -1173,148 +1348,23 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
     const double scale = out->logicalDpiX() / kDpi;
     if (qAbs(scale - 1.0) > 1e-6)
         painter.scale(scale, out->logicalDpiY() / kDpi);
-    QFont hf(m.fontFamily);
-    hf.setPointSizeF(look::headerSize(m));
-    const QFontMetricsF hfm(hf, layoutDev);
     QList<PdfOutlineItem> outline;
     QList<PdfLink> links;
-    int tocDrawn = 0;
-    int tocPageCount = 0;
     bool anyPainted = false;
     for (int copy = 0; copy < qMax(1, range.copies); ++copy) {
-    tocDrawn = 0;
-    tocPageCount = 0;
-    for (int i = 0; i < pages.size(); ++i) {
-        progress::tick(pages.size() + i, 2 * int(pages.size())); // painting: the second half (0.64.1)
-        const bool inRange = (range.fromPage <= 0 || i + 1 >= range.fromPage) && (range.toPage <= 0 || i + 1 <= range.toPage);
-        const PageOut &p = pages[i];
-        if (!inRange) {
-            // a page of contents that is left out still takes its entries
-            if (p.toc) {
-                double y = top + (tocPageCount == 0 ? tocTitleH : 0);
-                ++tocPageCount;
-                while (tocDrawn < b.toc.size() && y + tocLine <= top + textH + 1) {
-                    const TocEntry &e = b.toc[tocDrawn++];
-                    if (tocPageOfBlock.value(e.block, -1) >= 0)
-                        y += tocLine;
-                }
+        Pages::TocState toc;
+        for (int i = 0; i < pages.size(); ++i) {
+            progress::tick(pages.size() + i, 2 * int(pages.size())); // painting: the second half (0.64.1)
+            const bool inRange = (range.fromPage <= 0 || i + 1 >= range.fromPage) && (range.toPage <= 0 || i + 1 <= range.toPage);
+            if (!inRange) {
+                all.skipToc(i, toc);
+                continue;
             }
-            continue;
+            if (anyPainted)
+                out->newPage();
+            anyPainted = true;
+            all.paint(painter, i, toc, &links);
         }
-        if (anyPainted)
-            out->newPage();
-        anyPainted = true;
-        const bool verso = pg.mirrorMargins && leftHand(i);
-        const double left = mmPx(verso ? pg.marginRightMm : pg.marginLeftMm);
-        if (p.blank)
-            continue;
-        for (const Region &rg : p.regions) {
-            painter.save();
-            painter.translate(left, rg.y - rg.src.y());
-            painter.setClipRect(rg.src.adjusted(-2, -2, 2, 2));
-            b.doc.drawContents(&painter, rg.src.adjusted(-2, -2, 2, 2));
-            painter.restore();
-        }
-        for (const Placed &pl : p.lines) {
-            const QTextLine line = pl.tl->lineAt(pl.line);
-            const QPointF origin(left + pl.tl->position().x(), pl.y - line.y());
-            line.draw(&painter, origin); // pictures in the line included
-        }
-        if (!p.notes.isEmpty()) {
-            const double noteTop = top + textH - p.notesHeight;
-            painter.save();
-            QPen pen(Qt::black);
-            pen.setWidthF(ptPx(0.5));
-            painter.setPen(pen);
-            const double ly = noteTop - sepH * 0.5;
-            painter.drawLine(QPointF(left, ly), QPointF(left + textW * 0.3, ly));
-            painter.restore();
-            for (const Placed &pl : p.notes) {
-                const QTextLine line = pl.tl->lineAt(pl.line);
-                line.draw(&painter, QPointF(left + pl.tl->position().x(), noteTop + pl.y - line.y()));
-            }
-        }
-        if (p.toc) {
-            // the contents: title, entries with dots and page numbers
-            painter.save();
-            double y = top;
-            if (tocPageCount == 0) {
-                painter.setFont(tocTitleFont);
-                painter.drawText(QRectF(left, y, textW, tocTitleFm.lineSpacing() * 1.5), Qt::AlignHCenter | Qt::AlignTop,
-                                 m.options.tocTitle);
-                y += tocTitleH;
-            }
-            ++tocPageCount;
-            painter.setFont(tocFont);
-            while (tocDrawn < b.toc.size() && y + tocLine <= top + textH + 1) {
-                TocEntry &e = b.toc[tocDrawn++];
-                const int pageIndex = tocPageOfBlock.value(e.block, -1);
-                if (pageIndex < 0)
-                    continue;
-                const QString num = pageLabel(pageIndex);
-                const double indent = mmPx(6) * (e.level - 1);
-                const double numW = tocFm.horizontalAdvance(num);
-                const double gap = tocFm.horizontalAdvance(QStringLiteral("   "));
-                const QString title = tocFm.elidedText(e.text, Qt::ElideRight, textW - indent - numW - gap * 2);
-                const double tw = tocFm.horizontalAdvance(title);
-                const double base = y + tocFm.ascent();
-                painter.drawText(QPointF(left + indent, base), title);
-                painter.drawText(QPointF(left + textW - numW, base), num);
-                // dot leaders
-                const double dotW = tocFm.horizontalAdvance(QStringLiteral(". "));
-                QString dots;
-                const int count = int((textW - indent - tw - numW - gap * 2) / qMax(1.0, dotW));
-                for (int d = 0; d < count; ++d)
-                    dots += QStringLiteral(". ");
-                painter.drawText(QPointF(left + textW - numW - gap - tocFm.horizontalAdvance(dots), base), dots);
-                links.append({i, pxPt(left + indent), pxPt(y), pxPt(left + textW), pxPt(y + tocLine),
-                              {pageIndex, pxPt(tocYOfBlock.value(e.block))}});
-                y += tocLine;
-            }
-            painter.restore();
-        }
-        // header and footer
-        const bool front = i < textPage;
-        const bool showHf = !(i == 0 && !pg.headerOnFirstPage) && !(p.chapterStart && !pg.headerOnChapterPages)
-                            && !(front && pg.frontPages != PageSettings::Roman) && (front || !p.toc);
-        if (showHf) {
-            const QString number = pageLabel(i);
-            auto txt = [&](QString s) {
-                s.replace(QLatin1String("<$p>"), number);
-                s.replace(QLatin1String("<$pages>"), QString::number(pages.size() - qMax(0, textPage)));
-                return s;
-            };
-            QString hl = txt(pg.headerLeft), hc = txt(pg.headerCenter), hr = txt(pg.headerRight);
-            QString fl = txt(pg.footerLeft), fc = txt(pg.footerCenter), fr = txt(pg.footerRight);
-            if (pg.mirrorHeaders) {
-                // facing pages: the left texts on left-hand pages, the right texts on right-hand pages
-                if (leftHand(i)) {
-                    hr.clear();
-                    fr.clear();
-                } else {
-                    hl.clear();
-                    fl.clear();
-                }
-            } else if (pg.mirrorSides && leftHand(i)) {
-                // typed as on a right-hand page: inside on the left, outside on the right
-                qSwap(hl, hr);
-                qSwap(fl, fr);
-            }
-            painter.save();
-            painter.setFont(hf);
-            const double line = hfm.height() / kDpi * 25.4;
-            const double hy = mmPx(look::headerDistanceMm(pg.marginTopMm, line));
-            const double fy = pageH - mmPx(look::headerDistanceMm(pg.marginBottomMm, line)) - hfm.height();
-            const QRectF hr1(left, hy, textW, hfm.height()), fr1(left, fy, textW, hfm.height());
-            painter.drawText(hr1, Qt::AlignLeft | Qt::AlignVCenter, hl);
-            painter.drawText(hr1, Qt::AlignHCenter | Qt::AlignVCenter, hc);
-            painter.drawText(hr1, Qt::AlignRight | Qt::AlignVCenter, hr);
-            painter.drawText(fr1, Qt::AlignLeft | Qt::AlignVCenter, fl);
-            painter.drawText(fr1, Qt::AlignHCenter | Qt::AlignVCenter, fc);
-            painter.drawText(fr1, Qt::AlignRight | Qt::AlignVCenter, fr);
-            painter.restore();
-        }
-    }
     }
     noteStep(report, "the pages painted");
     painter.end(); // the fonts go into the file, and it is written
@@ -1325,9 +1375,9 @@ bool makePages(const Manuscript &m, QPaintDevice *layoutDev, QPagedPaintDevice *
     int bi2 = 0;
     for (QTextBlock blk = b.doc.begin(); blk.isValid(); blk = blk.next(), ++bi2) {
         const BlockMeta &bm = b.meta.value(bi2);
-        if (bm.outlineLevel <= 0 || bm.outlineText.isEmpty() || !tocPageOfBlock.contains(bi2))
+        if (bm.outlineLevel <= 0 || bm.outlineText.isEmpty() || !all.tocPageOfBlock.contains(bi2))
             continue;
-        outline.append({bm.outlineLevel, bm.outlineText, {tocPageOfBlock.value(bi2), pxPt(tocYOfBlock.value(bi2))}});
+        outline.append({bm.outlineLevel, bm.outlineText, {all.tocPageOfBlock.value(bi2), pxPt(all.tocYOfBlock.value(bi2))}});
     }
     if (report) {
         report->pages = pages.size();
@@ -1451,6 +1501,393 @@ bool writePdf(const Manuscript &m, const QString &path, QString *error, PdfRepor
     noteStep(report, "the bookmarks added");
     progress::tick();
     return true;
+}
+
+// ---------------------------------------------------------------- the pages on the screen (PageBook.h, 0.116.0)
+
+namespace {
+
+// Signs that a compile format may have changed into each other
+int signClass(QChar c)
+{
+    switch (c.unicode()) {
+    case '"': case 0x201C: case 0x201D: case 0x201E: case 0x201F: case 0x00AB: case 0x00BB: return 1;
+    case '\'': case 0x2018: case 0x2019: case 0x201A: case 0x201B: case 0x2039: case 0x203A: return 2;
+    case '-': case 0x2010: case 0x2011: case 0x2013: case 0x2014: case 0x2212: return 3;
+    case ' ': case '\t': case '\n': case 0x00A0: case 0x202F: case 0x2028: case 0x2029: return 4;
+    default: return 0;
+    }
+}
+
+bool sameSign(QChar a, QChar b)
+{
+    if (a == b)
+        return true;
+    const int c = signClass(a);
+    return c ? c == signClass(b) : a.toLower() == b.toLower();
+}
+
+} // namespace
+
+QList<int> alignTexts(const QString &shown, const QString &source)
+{
+    const int n = int(shown.size()), m = int(source.size());
+    QList<int> at(n + 1, -1);
+    int i = 0, j = 0;
+    // whether the two go on alike from here (for as many letters as there are, at most `k`)
+    auto alike = [&](int a, int b, int k) {
+        const int len = qMin(k, qMin(n - a, m - b));
+        if (len < qMin(k, 1))
+            return false;
+        for (int x = 0; x < len; ++x)
+            if (!sameSign(shown.at(a + x), source.at(b + x)))
+                return false;
+        return len == k || a + len == n || b + len == m;
+    };
+    while (i < n && j < m) {
+        if (sameSign(shown.at(i), source.at(j))) {
+            at[i++] = j++;
+            continue;
+        }
+        // something was put in, left out or replaced here: the nearest point from which both go on alike
+        bool found = false;
+        for (int reach = 1; reach <= 4000 && !found; ++reach) {
+            // (a part left out, an annotation for example, can be long; what is put in is short)
+            for (int put = 0; put <= qMin(reach, 400); ++put) {
+                const int out = reach - put;
+                if (i + put >= n || j + out >= m || !alike(i + put, j + out, reach < 6 ? 5 : 9))
+                    continue;
+                i += put;
+                j += out;
+                found = true;
+                break;
+            }
+            if (i + qMax(0, reach - 400) >= n && j + reach >= m)
+                break;
+        }
+        if (!found)
+            break;
+    }
+    // what is left behind a place where both differ for good: from the end
+    for (int a = n - 1, b = m - 1; a >= i && b >= j && sameSign(shown.at(a), source.at(b)); --a, --b)
+        at[a] = b;
+    at[n] = m;
+    return at;
+}
+
+struct PageBook::Private {
+    Manuscript m;
+    ReadingSource source;
+    QBuffer sink;
+    std::unique_ptr<QPdfWriter> device;
+    std::unique_ptr<Pages> pages;
+    QString text;
+
+    struct Part {                // a paragraph on the pages
+        int pos = 0, length = 0;
+        QString document;
+        bool title = false;
+        int source = -1;         // where its paragraph begins in the document's text (-1: not from the text)
+        int sourceLength = 0;
+        mutable QList<int> at;   // alignTexts(), made when it is needed
+    };
+    QList<Part> parts;           // in the order of the text
+    QHash<QString, QList<int>> partsOf;
+
+    struct Box {
+        QRectF px;               // on the page, 1200 dpi
+        int from, to;
+        const QTextLayout *tl;
+        int line;
+        double x0;               // the line's coordinates begin here
+        int blockPos;
+    };
+    QList<QList<Box>> boxes;     // per page
+    QList<PageBook::Chapter> chapters;
+
+    static double px(double mm) { return mmPx(mm); }
+    static QRectF toMm(const QRectF &r)
+    {
+        const double f = 25.4 / kDpi;
+        return QRectF(r.x() * f, r.y() * f, r.width() * f, r.height() * f);
+    }
+
+    const QList<int> &aligned(const Part &p) const
+    {
+        if (p.at.isEmpty())
+            p.at = alignTexts(text.mid(p.pos, p.length), source.texts.value(p.document).mid(p.source, p.sourceLength));
+        return p.at;
+    }
+    int partAt(int place) const
+    {
+        auto it = std::upper_bound(parts.cbegin(), parts.cend(), place, [](int v, const Part &p) { return v < p.pos; });
+        return int(it - parts.cbegin()) - 1;
+    }
+
+    static Box boxOf(const QTextLayout *tl, int line, double x0, double y, int blockPos)
+    {
+        const QTextLine l = tl->lineAt(line);
+        const QRectF nat = l.naturalTextRect();
+        Box b;
+        b.px = QRectF(x0 + nat.x(), y, qMax(nat.width(), 1.0), l.ascent() + l.descent());
+        b.from = blockPos + l.textStart();
+        b.to = b.from + l.textLength();
+        b.tl = tl;
+        b.line = line;
+        b.x0 = x0;
+        b.blockPos = blockPos;
+        return b;
+    }
+
+    void index()
+    {
+        Builder &b = *pages->builder;
+        text = b.doc.toPlainText();
+        QHash<const QTextLayout *, int> posOf;
+        int bi = 0;
+        for (QTextBlock blk = b.doc.begin(); blk.isValid(); blk = blk.next(), ++bi) {
+            posOf.insert(blk.layout(), blk.position());
+            Part p;
+            p.pos = blk.position();
+            p.length = blk.length() - 1;
+            const int para = b.meta.value(bi).para;
+            if (para >= 0) {
+                const QString id = m.paragraphs[para].sourceId; // "<document>#<position>", "<document>#title", "<document>"
+                const int hash = int(id.indexOf(QLatin1Char('#')));
+                p.document = id.left(hash);
+                if (hash > 0 && id.mid(hash + 1) == QLatin1String("title")) {
+                    p.title = true;
+                } else if (hash > 0) {
+                    p.source = id.mid(hash + 1).toInt();
+                    const QString &t = source.texts.value(p.document);
+                    const int end = int(t.indexOf(QLatin1Char('\n'), p.source));
+                    p.sourceLength = (end < 0 ? int(t.size()) : end) - p.source;
+                }
+            }
+            if (!p.document.isEmpty())
+                partsOf[p.document] << int(parts.size());
+            parts << p;
+            const BlockMeta &bm = b.meta.value(bi);
+            if (bm.outlineLevel > 0 && !bm.outlineText.isEmpty() && pages->tocPageOfBlock.contains(bi))
+                chapters.append({bm.outlineLevel, bm.outlineText, pages->tocPageOfBlock.value(bi), p.document});
+        }
+        boxes.resize(pages->pages.size());
+        for (int i = 0; i < pages->pages.size(); ++i) {
+            const PageOut &p = pages->pages[i];
+            const double left = pages->leftEdge(i);
+            for (const Placed &pl : p.lines)
+                boxes[i] << boxOf(pl.tl, pl.line, left + pl.tl->position().x(), pl.y, posOf.value(pl.tl));
+            for (const Region &rg : p.regions) {
+                for (QTextBlock blk = b.doc.findBlock(rg.from); blk.isValid() && blk.position() <= rg.to; blk = blk.next()) {
+                    const QRectF where = b.doc.documentLayout()->blockBoundingRect(blk);
+                    for (int l = 0; l < blk.layout()->lineCount(); ++l) {
+                        const double y = blk.layout()->position().y() + blk.layout()->lineAt(l).y();
+                        Q_UNUSED(where);
+                        if (y < rg.src.top() - 1 || y >= rg.src.bottom())
+                            continue; // (a row of the table that stands on another page)
+                        boxes[i] << boxOf(blk.layout(), l, left + blk.layout()->position().x(), rg.y + y - rg.src.top(), blk.position());
+                    }
+                }
+            }
+        }
+    }
+};
+
+PageBook::PageBook() : d(new Private) {}
+PageBook::~PageBook() = default;
+
+std::unique_ptr<PageBook> PageBook::make(const Manuscript &m, const ReadingSource &source, QString *error)
+{
+    std::unique_ptr<PageBook> book(new PageBook);
+    Private &d = *book->d;
+    d.m = m;
+    d.source = source;
+    d.sink.open(QIODevice::WriteOnly);
+    // the measures of a compiled PDF: a device of 1200 dpi that is never written
+    d.device = std::make_unique<QPdfWriter>(&d.sink);
+    d.device->setResolution(int(kDpi));
+    d.device->setPageSize(QPageSize(QSizeF(m.page.widthMm, m.page.heightMm), QPageSize::Millimeter, QString(), QPageSize::ExactMatch));
+    d.device->setPageMargins(QMarginsF(0, 0, 0, 0), QPageLayout::Millimeter);
+    d.pages = std::make_unique<Pages>(d.m, d.device.get());
+    if (!d.pages->make(nullptr, error))
+        return nullptr;
+    d.index();
+    return book;
+}
+
+int PageBook::pageCount() const { return int(d->pages->pages.size()); }
+QSizeF PageBook::sheetMm() const { return QSizeF(d->m.page.widthMm, d->m.page.heightMm); }
+QString PageBook::pageLabel(int page) const { return d->pages->pageLabel(page); }
+bool PageBook::leftHand(int page) const { return d->pages->leftHand(page); }
+bool PageBook::isBlank(int page) const { return d->pages->pages.value(page).blank; }
+QList<PageBook::Chapter> PageBook::chapters() const { return d->chapters; }
+QString PageBook::text() const { return d->text; }
+QString PageBook::sourceText(const QString &document) const { return d->source.texts.value(document); }
+
+void PageBook::paint(QPainter *painter, int page, double pixelsPerMm) const
+{
+    if (page < 0 || page >= pageCount())
+        return;
+    painter->save();
+    painter->setRenderHint(QPainter::Antialiasing);
+    painter->setPen(Qt::black);
+    const double f = pixelsPerMm * 25.4 / kDpi;
+    painter->scale(f, f);
+    Pages::TocState toc;
+    if (d->pages->pages[page].toc)
+        for (int i = 0; i < page; ++i)
+            d->pages->skipToc(i, toc);
+    d->pages->paint(*painter, page, toc, nullptr);
+    painter->restore();
+}
+
+QList<PageBook::Line> PageBook::lines(int page) const
+{
+    QList<Line> out;
+    for (const Private::Box &b : d->boxes.value(page))
+        out.append({Private::toMm(b.px), b.from, b.to});
+    return out;
+}
+
+int PageBook::placeInLine(int page, int line, double xMm) const
+{
+    const QList<Private::Box> &boxes = d->boxes.at(page);
+    if (line < 0 || line >= boxes.size())
+        return -1;
+    const Private::Box &b = boxes[line];
+    return b.blockPos + b.tl->lineAt(b.line).xToCursor(mmPx(xMm) - b.x0, QTextLine::CursorBetweenCharacters);
+}
+
+int PageBook::placeAt(int page, const QPointF &mm, double reachMm) const
+{
+    if (page < 0 || page >= d->boxes.size())
+        return -1;
+    const QPointF at(mmPx(mm.x()), mmPx(mm.y()));
+    const QList<Private::Box> &boxes = d->boxes[page];
+    int best = -1;
+    double dist = mmPx(reachMm);
+    for (int i = 0; i < boxes.size(); ++i) {
+        const QRectF &r = boxes[i].px;
+        const double dy = at.y() < r.top() ? r.top() - at.y() : at.y() > r.bottom() ? at.y() - r.bottom() : 0;
+        const double dx = at.x() < r.left() ? r.left() - at.x() : at.x() > r.right() ? at.x() - r.right() : 0;
+        const double away = dy + dx * 0.2; // beside a line is nearer to it than to the line below
+        if (away <= dist && dx <= mmPx(qMax(reachMm, 25.0))) {
+            dist = away;
+            best = i;
+        }
+    }
+    return best < 0 ? -1 : placeInLine(page, best, mm.x());
+}
+
+QList<QRectF> PageBook::area(int page, int from, int to) const
+{
+    QList<QRectF> out;
+    for (const Private::Box &b : d->boxes.value(page)) {
+        const int a = qMax(from, b.from), e = qMin(to, b.to);
+        if (a >= e)
+            continue;
+        const QTextLine l = b.tl->lineAt(b.line);
+        int pa = a - b.blockPos, pe = e - b.blockPos;
+        const double x1 = b.x0 + l.cursorToX(&pa), x2 = e == b.to ? qMax(b.px.right(), b.x0 + l.cursorToX(&pe)) : b.x0 + l.cursorToX(&pe);
+        out << Private::toMm(QRectF(qMin(x1, x2), b.px.top(), qAbs(x2 - x1), b.px.height()));
+    }
+    return out;
+}
+
+int PageBook::pageOf(int place) const
+{
+    for (int i = 0; i < d->boxes.size(); ++i)
+        for (const Private::Box &b : d->boxes[i])
+            if (place >= b.from && (place < b.to || (place == b.to && b.line == b.tl->lineCount() - 1)))
+                return i;
+    return -1;
+}
+
+QPair<int, int> PageBook::words(int from, int to) const
+{
+    const QString &t = d->text;
+    const int n = int(t.size());
+    from = qBound(0, from, n);
+    to = qBound(from, to, n);
+    auto inWord = [&](int i) {
+        if (i < 0 || i >= n)
+            return false;
+        const QChar c = t.at(i);
+        if (c.isLetterOrNumber() || c.isMark() || c.isSurrogate() || c == QChar::ObjectReplacementCharacter)
+            return true;
+        // the apostrophe and the hyphen inside a word
+        return (c == QLatin1Char('\'') || c == QChar(0x2019) || c == QLatin1Char('-') || c == QChar(0x2011)) && i > 0 && i + 1 < n
+               && t.at(i - 1).isLetterOrNumber() && t.at(i + 1).isLetterOrNumber();
+    };
+    while (from < to && t.at(from).isSpace())
+        ++from;
+    while (to > from && t.at(to - 1).isSpace())
+        --to;
+    if (inWord(from) || from == to)
+        while (inWord(from - 1))
+            --from;
+    if (inWord(to - 1) || from == to || to == from)
+        while (inWord(to))
+            ++to;
+    return {from, to};
+}
+
+QList<PageBook::Spot> PageBook::spots(int from, int to) const
+{
+    QList<Spot> out;
+    for (int i = qMax(0, d->partAt(from)); i < d->parts.size() && d->parts[i].pos < to; ++i) {
+        const Private::Part &p = d->parts[i];
+        if (p.title) {
+            if (from < p.pos + p.length && (out.isEmpty() || out.last().document != p.document || !out.last().title))
+                out.append({p.document, true, 0, 0});
+            continue;
+        }
+        if (p.source < 0 || p.document.isEmpty())
+            continue;
+        const QList<int> &at = d->aligned(p);
+        int s = -1, e = -1;
+        for (int k = qMax(0, from - p.pos); k < qMin(p.length, to - p.pos); ++k)
+            if (at[k] >= 0) {
+                if (s < 0)
+                    s = at[k];
+                e = at[k] + 1;
+            }
+        if (s < 0)
+            continue;
+        s += p.source;
+        e += p.source;
+        if (!out.isEmpty() && !out.last().title && out.last().document == p.document && s >= out.last().end)
+            out.last().end = e;
+        else
+            out.append({p.document, false, s, e});
+    }
+    return out;
+}
+
+QList<QPair<int, int>> PageBook::places(const Spot &spot) const
+{
+    QList<QPair<int, int>> out;
+    for (int i : d->partsOf.value(spot.document)) {
+        const Private::Part &p = d->parts[i];
+        if (spot.title) {
+            if (p.title && p.length > 0)
+                out.append({p.pos, p.pos + p.length});
+            continue;
+        }
+        if (p.source < 0 || spot.end <= p.source || spot.start > p.source + p.sourceLength)
+            continue;
+        const QList<int> &at = d->aligned(p);
+        int a = -1, b = -1;
+        for (int k = 0; k < p.length; ++k)
+            if (at[k] >= 0 && at[k] + p.source >= spot.start && at[k] + p.source < spot.end) {
+                if (a < 0)
+                    a = k;
+                b = k + 1;
+            }
+        if (a >= 0)
+            out.append({p.pos + a, p.pos + b});
+    }
+    return out;
 }
 
 } // namespace compile

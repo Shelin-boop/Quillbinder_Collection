@@ -30,6 +30,9 @@ class Batch;
 namespace objects {
 class Store;
 }
+namespace revision {
+class Marks;
+}
 namespace script {
 struct Format;
 }
@@ -153,6 +156,7 @@ public:
     // autosave() write nothing from now on (the project is left as it was), until this is switched off again (a save is then
     // due again when something is unsaved).
     void setLeaving(bool leaving);
+    bool isLeaving() const { return m_leaving; }
     // the content folder of an item in the project folder `folder`
     static QString contentDirIn(const QString &folder, const QString &id);
     // 0.81.0 (audit of 0.80.0, S-12): the last save failed while nothing the writer did was waiting (only new word
@@ -251,6 +255,9 @@ public:
     // The objects of the project (0.20; core/Objects.h): read from objects/ on first use.
     objects::Store *objects();
     bool objectsLoaded() const { return m_objects != nullptr; }
+    // 0.116.0: the marks of the revision pass (core/RevisionMarks.h), read when they are first asked for
+    revision::Marks *revisionMarks();
+    bool revisionMarksLoaded() const { return m_revision != nullptr; }
 
     // ---- settings --------------------------------------------------------
     StorageFormat storage = StorageFormat::Markdown;
@@ -407,6 +414,7 @@ private:
     BinderModel *m_model = nullptr;
     DocumentStore *m_docs = nullptr;
     objects::Store *m_objects = nullptr;
+    revision::Marks *m_revision = nullptr;
     QTimer m_saveTimer;
     QElapsedTimer m_dirtySince; // the first change not saved yet
     bool m_forcedSave = false;

@@ -1,5 +1,6 @@
 #include "core/collab/Handover.h"
 
+#include "core/collab/Election.h"
 #include "core/collab/net/DeviceIdentity.h"
 
 namespace qb {
@@ -39,11 +40,9 @@ bool Handover::start(const QString &target, QString *why)
         return fail(QStringLiteral("the target may not host"));
     if (!A.online(target))
         return fail(QStringLiteral("the target is not reachable"));
-    // (0.112.1: only a vote for somebody counts. A hand-over that did not come about leaves its number in `highest` as well, but nobody got a proof for
-    // it. Before, that one refused every later hand-over of this host: a project stayed where it was, and never went back to the first in the order)
-    for (auto it = r.votes.constBegin(); it != r.votes.constEnd(); ++it)
-        if (it.key() > r.epoch)
-            return fail(QStringLiteral("another epoch is under way"));
+    // (a hand-over that did not come about leaves its number in `highest`, but nobody got a proof for it: it does not count, 0.112.1)
+    if (A.m_election->voteStands())
+        return fail(QStringLiteral("another epoch is under way"));
     const AuthorityRecord before = r;
     r.state = AuthState::Draining;
     r.hoTarget = target;
@@ -111,7 +110,7 @@ void Handover::abort(const QString &reason, bool tellTarget)
     A.m_cfg.backend->setAcceptingCommits(true);
     if (tellTarget && !target.isEmpty())
         A.sendTo(target, proto::make(proto::T::HANDOVER_ABORT, A.m_cfg.project, {{QStringLiteral("epoch"), double(epoch)}, {QStringLiteral("reason"), reason}}));
-    A.m_handbackBlockedUntil = A.m_cfg.clock->now() + kHandbackMs;
+    A.blockHandback();
     emit A.stateChanged(r.state);
     emit A.handoverFinished(false, reason);
 }
@@ -165,10 +164,12 @@ void Handover::onDone(const QString &from, const QJsonObject &m)
     r.hoTarget.clear();
     r.hoEpoch = r.hoSeq = 0;
     r.hoHash.clear();
+    r.hasBack = false;
     if (!A.persist()) {
         r = before; // still RETIRED: the proof is resent and answered again (0.111.0: not in the memory before, and nothing went on)
         return;
     }
+    A.m_handbackTries = 0;
     A.resetHostContact();
     A.m_cfg.backend->followHost(r.host, r.epoch);
     emit A.stateChanged(r.state);
@@ -258,6 +259,15 @@ void Handover::tryPrepare()
     A.killed("ready-sent");
 }
 
+// (0.116.0: a server that hands over because it ends is gone a moment later: with this answer it gets the hand-over back, for when it is there again)
+void Handover::sendDone(const QString &to, const QJsonObject &m, qint64 epoch)
+{
+    QJsonObject o{{QStringLiteral("epoch"), double(epoch)}};
+    if (const QJsonObject back = to == A.mainServer() && epoch == A.m_rec.epoch ? A.signedBack() : QJsonObject(); !back.isEmpty())
+        o.insert(QStringLiteral("back"), back);
+    A.sendTo(to, proto::replyTo(m, proto::T::HANDOVER_DONE, o));
+}
+
 void Handover::onCommit(const QString &from, const QJsonObject &m)
 {
     AuthorityRecord &r = A.m_rec;
@@ -271,7 +281,7 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
     if (r.state == AuthState::Active && r.host == A.selfId()) {
         for (const Proof &p : r.chain)
             if (p == proof) {
-                A.sendTo(from, proto::replyTo(m, proto::T::HANDOVER_DONE, {{QStringLiteral("epoch"), double(proof.epoch)}}));
+                sendDone(from, m, proof.epoch);
                 return;
             }
         return;
@@ -315,13 +325,15 @@ void Handover::onCommit(const QString &from, const QJsonObject &m)
         return;
     }
     reset();
+    A.m_election->cancel(); // (0.116.0: this device hosts now. A vote that comes late must not make it the host once more, after it has given the project on)
     if (A.killed("target-active-persisted"))
         return;
     A.resetHostContact();
+    A.m_hostSince = A.m_cfg.clock->now();
     QString err;
     if (!b->startHosting(proof.epoch, locks, &err))
         emit A.failed(err);
-    A.sendTo(from, proto::replyTo(m, proto::T::HANDOVER_DONE, {{QStringLiteral("epoch"), double(proof.epoch)}}));
+    sendDone(from, m, proof.epoch);
     emit A.stateChanged(r.state);
     emit A.hostChanged(r.host, r.epoch);
     if (A.killed("done-sent"))

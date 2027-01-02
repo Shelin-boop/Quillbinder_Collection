@@ -164,8 +164,11 @@ bool transferHostingFlow(QWidget *parent, const QString &uuid)
         }
     if (names.isEmpty())
         return false;
-    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"),
-                                  QCoreApplication::translate("LiveSync", "Hand hosting of this project to:"), names);
+    QString text = QCoreApplication::translate("LiveSync", "Hand hosting of this project to:");
+    if (const QString server = liveSyncControl().mainServer(uuid); !server.isEmpty()) // (0.116.0)
+        text = QCoreApplication::translate("LiveSync", "The server \"%1\" hosts this project whenever it is there.\nAnother device that you choose here keeps hosting it, until you hand it to the server again.").arg(server) +
+               QStringLiteral("\n\n") + text;
+    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"), text, names);
     if (pick.isEmpty() || !ids.contains(pick))
         return false;
     liveSyncControl().transferHosting(uuid, ids.value(pick));
@@ -649,16 +652,23 @@ JoinDialog::JoinDialog(QWidget *parent) : QDialog(parent)
     v->addLayout(row);
 
     LiveSyncControl &c = liveSyncControl();
-    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this](const QTreeWidgetItem *now) {
+    const auto changed = [this] { // the choice changed: the old reason is no longer about it
+        const bool had = !m_joinError.isEmpty();
+        m_joinError.clear();
+        if (m_progress->isHidden() && (had || m_aboutCopy || !aboutCopy().isEmpty()))
+            m_note->setText(aboutCopy());
+        m_aboutCopy = !aboutCopy().isEmpty();
+    };
+    connect(m_tree, &QTreeWidget::currentItemChanged, this, [this, changed](const QTreeWidgetItem *now) {
         chosen();
         // (a list without a current line takes its first one when it gets the focus, and does not select it: that is nobody's choice, and what the window just said stays)
-        if (!m_rebuilding && (!now || now->isSelected())) { // the choice changed: the old reason is no longer about it
-            const bool had = !m_joinError.isEmpty();
-            m_joinError.clear();
-            if (m_progress->isHidden() && (had || m_aboutCopy || !aboutCopy().isEmpty()))
-                m_note->setText(aboutCopy());
-            m_aboutCopy = !aboutCopy().isEmpty();
-        }
+        if (!m_rebuilding && (!now || now->isSelected()))
+            changed();
+    });
+    // (that first line is the current one already when it is chosen then: only the selection changes)
+    connect(m_tree, &QTreeWidget::itemSelectionChanged, this, [this, changed] {
+        if (const QTreeWidgetItem *now = m_tree->currentItem(); !m_rebuilding && now && now->isSelected())
+            changed();
     });
     connect(m_join, &QPushButton::clicked, this, [&c, this] {
         QTreeWidgetItem *it = m_tree->currentItem();

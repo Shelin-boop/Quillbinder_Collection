@@ -29,7 +29,7 @@ class Distribution(unittest.TestCase):
                 page = Page(Path(folder) / "index.html")
                 self.assertEqual([x.get("lang") for x in page.elements("html")], [lang])
                 self.assertEqual(len(page.elements("h1")), 1)
-                self.assertEqual(len(page.elements("h3")), 26)
+                self.assertEqual(len(page.elements("h3")), 29)
                 self.assertEqual(sum(a.get("class") == "group" for a in page.elements("section")), 7)
                 self.assertFalse(page.elements("script"))
                 self.assertFalse(page.elements("iframe"))
@@ -42,8 +42,8 @@ class Distribution(unittest.TestCase):
                     target = f"{help_folder}/{doc}"
                     self.assertIn(f"{base}/blob/windows/main/{target}", hrefs)
                     self.assertTrue(Path(target).is_file())
-                setup = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.115.0-windows-beta/Quillbinder-0.115.0-full-beta-windows-x64-setup.exe"
-                checksum = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.115.0-windows-beta/full-setup.sha256"
+                setup = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.116.0-windows-beta/Quillbinder-0.116.0-Windows.exe"
+                checksum = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.116.0-windows-beta/full-setup.sha256"
                 self.assertEqual([x for x in hrefs if "/download/" in x], [setup, checksum])
                 for href in hrefs:
                     if href in (setup, checksum):

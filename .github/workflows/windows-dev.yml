@@ -310,6 +310,8 @@ jobs:
 
       - name: Build and verify Windows development candidate
         if: env.QB_PRODUCTION_CHECK != 'true'
+        # (2027-01-02) before the job's own limit, which leaves neither a log nor the results
+        timeout-minutes: 300
         shell: cmd
         env:
           QB_NATIVE_DRAG: '1'

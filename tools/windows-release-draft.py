@@ -10,9 +10,9 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def server_part(folder, version, suffix, base):
+def server_part(folder, version, base):
     """The part on Quillbinder Translation Server (Windows 0.110.0), a program of its own with a setup program and a checksum of its own."""
-    name = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+    name = f"Quillbinder-{version}-Windows-Translation-Server.exe"
     setup = folder / name
     checksum = (folder / "translation-server.sha256").read_text(encoding="ascii").rstrip("\n")
     digest = hashlib.sha256(setup.read_bytes()).hexdigest()
@@ -40,7 +40,7 @@ def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection", serv
     version = var("APP_VERSION_WINDOWS")
     label = var("APP_VERSION_LABEL_WINDOWS")
     suffix = "-" + label if label else ""
-    name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+    name = f"Quillbinder-{version}-Windows.exe"
     setup = stage / "files" / name
     if (setup.is_symlink() or not setup.is_file() or not setup.stat().st_size
             or list(setup.parent.iterdir()) != [setup]):
@@ -62,7 +62,7 @@ def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection", serv
     if (program["version"] != version or program["label"] != label
             or program["runtime"] != tools["windows_runtime"]()
             or {"update", "setup", "appimage", "appimageFull", "apk"} & program.keys()
-            or program["setupFull"] != dict(name=name, url=base + name, size=size,
+            or program["setupFull"] != dict(name=tools["file_names"].name_for_old_programs(name), url=base + name, size=size,
                                              sha256=digest.hexdigest())):
         raise ValueError("Feed does not match Windows build, tag or installer")
     body = (ROOT / "docs/release-notes-template.md").read_text(encoding="utf-8")
@@ -78,7 +78,7 @@ def draft(stage, feed_path, tag, repo="Shelin-boop/Quillbinder_Collection", serv
     text, line, foot = body.rpartition("\n---\n")
     if not line:
         raise ValueError("Expected the template's last line")
-    return text + "\n" + server_part(server, version, suffix, base) + line.lstrip("\n") + foot
+    return text + "\n" + server_part(server, version, base) + line.lstrip("\n") + foot
 
 
 if __name__ == "__main__":

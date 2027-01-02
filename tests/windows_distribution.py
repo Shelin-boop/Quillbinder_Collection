@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import textwrap
 import unittest
 import zipfile
 
@@ -23,7 +24,7 @@ def read(name):
     return (ROOT / name).read_text(encoding="utf-8")
 
 
-INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.115.0-windows-beta/Quillbinder-0.115.0-full-beta-windows-x64-setup.exe"
+INSTALLER_URL = "https://github.com/Shelin-boop/Quillbinder_Collection/releases/download/v0.116.0-windows-beta/Quillbinder-0.116.0-Windows.exe"
 
 
 class Preview(unittest.TestCase):
@@ -36,6 +37,13 @@ class Preview(unittest.TestCase):
         for file in ("README.md", "THIRD-PARTY.md"):
             self.assertIn("releases/tag/third-party-sources", read(file))
             self.assertIn("Windows", read(file))
+
+    def test_nas_texts(self):
+        # 0.116.0: 0.114 and 0.115 handed out the text for the Docker app of a NAS with the server of 0.113
+        version = runpy.run_path(str(ROOT / "tools/update-feed.py"))["cmake_var"]("APP_VERSION_WINDOWS")
+        for name in ("compose.yaml", "compose-de.yaml"):
+            asked = re.findall(r"(?m)^\s*image:\s*ghcr\.io/shelin-boop/quillbinder-server:(\S+)", read(ROOT / "nas-server" / name))
+            self.assertEqual(asked, [version.rsplit(".", 1)[0]], name)
 
     def test_pages(self):
         for lang, path, other, link in (("en", "docs/index.html", "de", "de/"),
@@ -138,7 +146,7 @@ class Isolation(unittest.TestCase):
         text = read(ROOT / ".github/workflows/release-windows.yml")
         jobs = dict(re.findall(r"(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)", text.split("\njobs:\n", 1)[1]))
         self.assertEqual(list(jobs), ["version", "build", "translation-server", "sign-packages", "assemble", "sources", "sign-checksums", "publish",
-                                      "download-page"])
+                                      "update-file", "download-page"])
         self.assertIn("github.event_name == 'workflow_dispatch'", jobs["version"])
         self.assertIn("github.ref == 'refs/heads/windows/main'", jobs["version"])
         for name, body in jobs.items():
@@ -149,12 +157,48 @@ class Isolation(unittest.TestCase):
                 self.assertEqual(name == "publish", "gh release create" in body or "gh release upload" in body)
                 self.assertEqual(name == "download-page", "deploy-pages@" in body)
         self.assertIn("--latest=false", jobs["publish"])
+        # 0.116.0: a release that has its setup program is found under the file's new name, and under the one it had before
+        pattern = re.search(r"grep -qE -- '([^']+)'; then", jobs["version"])[1]
+        for name, there in (("Quillbinder-0.116.0-Windows.exe", True), ("Quillbinder-0.115.0-full-beta-windows-x64-setup.exe", True),
+                            ("Quillbinder-0.116.0-Windows-Translation-Server.exe", False), ("full-setup.sha256", False)):
+            self.assertEqual(bool(re.search(pattern, name)), there, name)
         self.assertNotIn("Quillbinder_Windows", text)
         # release run 51050413816: an add-ons page without file links must not fail the page, and a page-only run carries
         # the update file its release run signed
         self.assertIn("site/addons/index.html | sort -u || echo", jobs["download-page"])
         self.assertIn("if: ${{ inputs.page_only && inputs.update_run != '' }}", jobs["download-page"])
         self.assertIn("run-id: ${{ inputs.update_run }}", jobs["download-page"])
+        # 2027-01-01: update_only makes the update file again for the published release; it builds nothing and leaves the release alone
+        for name in ("build", "translation-server", "publish"):
+            self.assertRegex(jobs[name], r"(?m)^    if: \$\{\{ .*!inputs\.update_only \}\}$")
+        self.assertIn("    if: ${{ inputs.update_only }}\n", jobs["update-file"])
+        self.assertIn("needs.update-file.result == 'success'", jobs["download-page"])
+
+    def test_update_file_between_two_releases(self):
+        # 2027-01-01: Android's and Windows' releases were approved in the same minute; the update file online was Android's, with the
+        # older Windows version in it, and Windows' run ended green. The page job's own lines decide here
+        text = read(ROOT / ".github/workflows/release-windows.yml")
+        page = text.split("\n  download-page:\n", 1)[1]
+        script = textwrap.dedent(re.search(r"verdict=.*<<'PY'\n(.*?)^          PY$", page, re.S | re.M)[1])
+
+        def feed(date, windows, android):
+            return {"date": date, "systems": {"windows-x64": {"program": {"version": windows}}, "android-arm64": {"program": {"version": android}}}}
+
+        early, late = "2027-01-01T07:24:00Z", "2027-01-01T09:13:44Z"
+        for mine, published, verdict in ((feed(late, "0.115.0", "0.114.0"), feed(early, "0.114.0", "0.114.0"), "new"),
+                                         (feed(early, "0.115.0", "0.114.0"), feed(late, "0.114.0", "0.115.0"), "behind"),
+                                         (feed(late, "0.115.0", "0.114.0"), feed(early, "0.114.0", "0.115.0"), "behind"),
+                                         (feed(early, "0.115.0", "0.115.0"), feed(late, "0.115.0", "0.115.0"), "kept"),
+                                         (feed(early, "0.9.0", "0.115.0"), feed(late, "0.115.0", "0.115.0"), "kept")):
+            with self.subTest(verdict=verdict), tempfile.TemporaryDirectory() as tmp:
+                files = [Path(tmp) / "mine.json", Path(tmp) / "published.json"]
+                for file, content in zip(files, (mine, published)):
+                    file.write_text(json.dumps(content), encoding="utf-8")
+                r = subprocess.run([sys.executable, "-I", "-c", script, *map(str, files)], capture_output=True, text=True)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, verdict), r.stderr)
+        last = page.rsplit("\n      - ", 1)[1]
+        self.assertIn("steps.page.outputs.update == 'behind'", last)
+        self.assertIn("exit 1", last)
 
     def test_server_is_tested_in_a_release(self):
         # Windows 0.110.0: the release's gate asks for Quillbinder's tests only, so the job that makes the translation server's setup
@@ -206,7 +250,7 @@ class Offer(unittest.TestCase):
         var = runpy.run_path(str(tool))["cmake_var"]
         version, label = var("APP_VERSION_WINDOWS"), var("APP_VERSION_LABEL_WINDOWS")
         suffix = "-" + label if label else ""
-        name = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        name = f"Quillbinder-{version}-Windows.exe"
         tag = f"v{version}-windows{suffix}"
         with tempfile.TemporaryDirectory() as tmp:
             dist = Path(tmp) / "files"
@@ -217,7 +261,7 @@ class Offer(unittest.TestCase):
                                        "--out", str(out), "--repo", REPO, "--tag", tag,
                                        "--system", "windows-x64", "--windows-full-only"],
                                       capture_output=True, cwd=ROOT)
-            for wrong in (name, name.replace("-full", ""), "installer.zip", "other.apk",
+            for wrong in (name, f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe", "installer.zip", "other.apk",
                           name.replace(version, "0.0.1"), "update.qbpkg"):
                 (dist / wrong).write_bytes(b"" if wrong == name else b"fixture")
                 self.assertEqual(generate().returncode, 2, wrong)
@@ -236,7 +280,8 @@ class Offer(unittest.TestCase):
             program = systems["windows-x64"]["program"]
             self.assertEqual((program["version"], program["label"]), (version, label))
             self.assertFalse({"setup", "update", "appimage", "apk"} & program.keys())
-            self.assertEqual(program["setupFull"], dict(name=name, size=len(data),
+            self.assertEqual(program["setupFull"], dict(name=f"Quillbinder-{version}-full-windows-x64-setup.exe",   # (for the programs up to 0.115)
+                 size=len(data),
                 sha256=hashlib.sha256(data).hexdigest(),
                 url=f"https://github.com/{REPO}/releases/download/{tag}/{name}"))
 
@@ -251,7 +296,7 @@ class Offer(unittest.TestCase):
             # Windows 0.110.0: the translation server, a program of its own beside the one setup of Quillbinder
             server = stage / "server"
             server.mkdir()
-            other = f"Quillbinder-Translation-Server-{version}{suffix}-windows-x64-setup.exe"
+            other = f"Quillbinder-{version}-Windows-Translation-Server.exe"
             (server / other).write_bytes(b"the server")
             sums = server / "translation-server.sha256"
             sums.write_text(hashlib.sha256(b"the server").hexdigest() + " *" + other + "\n")

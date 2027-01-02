@@ -17,7 +17,7 @@ mkdir -p "$OUT/tests"
 # the suites for Windows; more join as they are made to work here
 # Exercise the native binder drag on a fresh desktop before other UI suites
 # can leave windows over its drop targets. Keep the same checks and inventory.
-SUITES="qb_m6_tests qb_storyarc_tests qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests qb_sticky_tests qb_wan1_tests qb_wan2_tests qb_wan3_tests qb_v0102a_tests qb_v0103a_tests qb_v0104a_tests qb_v0106w_tests qb_v0105a_tests qb_v0105b_tests qb_v0106a_tests qb_v0108a_tests qb_v0108b_tests qb_v0109a_tests qb_v0109b_tests qb_v1000a_tests qb_v1000b_tests qb_v1100a_tests qb_v1100t_tests qb_v1100z_tests qb_translator_tests qb_v0106c_tests qb_m12_tests qb_v021_tests qb_v0211_tests qb_v040_tests qb_v0401_tests qb_v050_tests qb_v0111r_tests qb_v1101l_tests qb_v0111q_tests qb_v0111b_tests qb_v0111f_tests qb_v0111i_tests qb_v0111n_tests qb_v0112n_tests qb_v0113k_tests qb_v0113u_tests qb_v0113c_tests qb_v0113d_tests qb_v0113s_tests qb_v0114c_tests qb_v0114s_tests qb_v0114r_tests qb_v0114o_tests qb_v0114f_tests qb_v0114b_tests qb_v0114e_tests qb_v0113n_tests qb_v0112p_tests qb_v0112h_tests qb_v0112r_tests qb_v0112b_tests qb_v0112g_tests qb_v0115w_tests qb_v0115b_tests qb_v0115k_tests qb_v0115a_tests qb_v0115t_tests qb_v0115j_tests"
+SUITES="qb_m6_tests qb_storyarc_tests qb_tests qb_ui_tests qb_fixes_tests qb_w2_tests qb_w3_tests qb_w4_tests qb_w4c_tests qb_v0602_tests qb_v0601_tests qb_v0650_tests qb_v0604_tests qb_v0700_tests qb_fuzz_tests qb_v0811_tests qb_v064_tests qb_v0611_tests qb_v0603_tests qb_v0812_tests qb_v0813_tests qb_v0900_tests qb_v0901_tests qb_v0902_tests qb_v0903_tests qb_v0904_tests qb_m7_tests qb_m8_tests qb_m9_tests qb_v018_tests qb_v0212_tests qb_v0402_tests qb_v0403_tests qb_v0605_tests qb_v0642_tests qb_v0910_tests qb_v0911_tests qb_v0913_tests qb_v0920_tests qb_m10_tests qb_v0930_tests qb_v0930b_tests qb_v0930c_tests qb_v0930d_tests qb_v0930e_tests qb_v0930f_tests qb_saveas_tests qb_notesplain_tests qb_mmoverview_tests qb_v0931_tests qb_v017_tests qb_v0940a_tests qb_v0940b_tests qb_v0940c_tests qb_v0940d_tests qb_v0940e_tests qb_v0950a_tests qb_v0950b_tests qb_v0950c_tests qb_v0950d_tests qb_v0950f_tests qb_v0950g_tests qb_v060_tests qb_v0990b_tests qb_v0990c_tests qb_v0990d_tests qb_v0990e_tests qb_v0990f_tests qb_v0990g_tests qb_v0990h_tests qb_v0990j_tests qb_v0990k_tests qb_v0990l_tests qb_v0990m_tests qb_v0990n_tests qb_v0990o_tests qb_v0100a_tests qb_v0100b_tests qb_v0100c_tests qb_v0100e_tests qb_v0100f_tests qb_v0100g_tests qb_v0100h_tests qb_v0100i_tests qb_v0100j_tests qb_v0100k_tests qb_v0100l_tests qb_v0100n_tests qb_v0100o_tests qb_v0100p_tests qb_v0100r_tests qb_v0100s_tests qb_v0100t_tests qb_v0100u_tests qb_v0100x_tests qb_mmfmt_tests qb_welcdark_tests qb_ls1_tests qb_ls2_tests qb_ls3_tests qb_ls4_tests qb_ls5_tests qb_ls6_tests qb_ls7_tests qb_ls8_tests qb_ls9_tests qb_ls10_tests qb_lsroute_tests qb_sticky_tests qb_wan1_tests qb_wan2_tests qb_wan3_tests qb_v0102a_tests qb_v0103a_tests qb_v0104a_tests qb_v0106w_tests qb_v0105a_tests qb_v0105b_tests qb_v0106a_tests qb_v0108a_tests qb_v0108b_tests qb_v0109a_tests qb_v0109b_tests qb_v1000a_tests qb_v1000b_tests qb_v1100a_tests qb_v1100t_tests qb_v1100z_tests qb_translator_tests qb_v0106c_tests qb_m12_tests qb_v021_tests qb_v0211_tests qb_v040_tests qb_v0401_tests qb_v050_tests qb_v0111r_tests qb_v1101l_tests qb_v0111q_tests qb_v0111b_tests qb_v0111f_tests qb_v0111i_tests qb_v0111n_tests qb_v0112n_tests qb_v0113k_tests qb_v0113u_tests qb_v0113c_tests qb_v0113d_tests qb_v0113s_tests qb_v0114c_tests qb_v0114s_tests qb_v0114r_tests qb_v0114o_tests qb_v0114f_tests qb_v0114b_tests qb_v0114e_tests qb_v0113n_tests qb_v0112p_tests qb_v0112h_tests qb_v0112r_tests qb_v0112b_tests qb_v0112g_tests qb_v0115w_tests qb_v0115b_tests qb_v0115k_tests qb_v0115a_tests qb_v0115t_tests qb_v0115j_tests qb_v0116s_tests qb_v0116r_tests qb_v0116w_tests qb_v0116g_tests qb_v0116t_tests qb_v0116e_tests"
 # W4a (2026-11-11): suites written for Linux after W3, run to see where they stand on Windows; their failures are
 # reported ("explore") but do not count for the result until they are made to work here and move up to SUITES
 # (v0810 is left out: it needs the Linux fault shim, tests/faultshim.cpp, an LD_PRELOAD library)
@@ -100,6 +100,9 @@ SUITES="qb_m6_tests qb_storyarc_tests qb_tests qb_ui_tests qb_fixes_tests qb_w2_
 # (its simulated network replaces functions of the Linux C library).
 # Windows 0.112.0: v0112n (encrypted projects on a server) with the writer's side, and two parts of Windows' own: files that are open
 # elsewhere, and which network adapters count as the home network.
+# Windows 0.116.0: the suites of Linux 0.116.0 counted from their first run here: v0116s (the world of a series, with two parts of Windows'
+# own: a book on a computer that is off, and files that another program holds open), v0116r (the revision pass), v0116w, v0116g, v0116t (who
+# appears where, the plot grid, the story timeline), v0116e (the example project). v0116h needs the server for a NAS: Linux only.
 EXPLORE="qb_v0106b_tests qb_m11_tests qb_m13_tests qb_m14_tests qb_v019_tests qb_v020_tests qb_v061_tests qb_v062_tests qb_v0641_tests qb_v0810_tests qb_audit1_tests"
 # D2 (Windows 0.91.3): QB_WIN_SUITES (packaging/windows/win-ci.sh, from "[suites: ...]" in a commit message) runs only
 # the suites it names, as the runner prints them (qb_tests, ui, v0913 ...); a name of no suite fails the run
@@ -251,6 +254,15 @@ if echo "$TINY_SHA  $TINY" | sha256sum -c --quiet > /dev/null 2>&1; then
 else
     echo "speech model for the tests: not fetched (the real recognition checks of w4c are not run)"
 fi
+# (2027-01-02) The complete run of 0.116.0 was ended by GitHub's limit of 330 minutes and left nothing, not even which suite stood still. So: a
+# suite that stands still is photographed, says its last line and what windows are open, and ends with everything it started; a file that
+# a suite filled without end is cut; and when the time is up, the suites that are left are named as not run, so that only they run again.
+look_at_it() { # <suite> <name>, while it still stands: a picture of the screen, and the open windows into $WINDOWS
+    timeout 60 powershell -NoProfile -Command "Add-Type -AssemblyName System.Windows.Forms,System.Drawing; \$r = [System.Windows.Forms.SystemInformation]::VirtualScreen; \$b = New-Object System.Drawing.Bitmap \$r.Width, \$r.Height; \$g = [System.Drawing.Graphics]::FromImage(\$b); \$g.CopyFromScreen(\$r.Left, \$r.Top, 0, 0, \$b.Size); \$b.Save('$(cygpath -w "$OUT/tests")\\stood-still-$2.png')" > /dev/null 2>&1
+    WINDOWS=$(timeout 60 powershell -NoProfile -Command "Get-Process | Where-Object { \$_.MainWindowTitle } | ForEach-Object { \$_.ProcessName + ': ' + \$_.MainWindowTitle }" 2> /dev/null | tr -d '\r' | paste -sd'|' | cut -c1-280)
+}
+BEGAN=$(date +%s)
+MINUTES=${QB_WIN_TESTS_MINUTES:-215}
 n=0
 bad=0
 xbad=0
@@ -264,6 +276,11 @@ for s in $SUITES $EXPLORE; do
     n=$((n + 1))
     if [ ! -f "$exe" ]; then
         echo "$name rc=- not built$([ $explore -eq 1 ] && echo ' (explore)')"
+        if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
+        continue
+    fi
+    if [ $(( $(date +%s) - BEGAN )) -gt $(( MINUTES * 60 )) ]; then
+        echo "$name rc=- not run: the time was up$([ $explore -eq 1 ] && echo ' (explore)')"
         if [ $explore -eq 1 ]; then xbad=$((xbad + 1)); else bad=$((bad + 1)); fi
         continue
     fi
@@ -285,11 +302,33 @@ for s in $SUITES $EXPLORE; do
         [ -f "$BUILD/qbai/qbai.dll" ] && export QB_AI_ENGINE_LIB="$(cygpath -w "$(cd "$BUILD" && pwd)/qbai/qbai.dll")"
     fi
     start=$(date +%s)
-    limit=900
+    limit=600
+    case "$name" in v0641|m13|v0113s) limit=900 ;; esac   # (the long ones: up to 515 s, 280 s and 190 s in 0.115.0)
     # W4a: an explore suite that hangs (v0700 in run 5) cost 5 minutes, not 15; Windows 0.106.0 (item 301): the explore suites get
     # the counted ones' 15 minutes (m12, m13, m14 and v0641 ran into the 5 minutes in the phase's first run)
-    ( cd "$BUILD/tests" && timeout $limit "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 )
+    ( cd "$BUILD/tests" && exec timeout $((limit + 130)) "./$s.exe" "$(cygpath -w "$shots")" > "$OUT/tests/$name.txt" 2>&1 ) &
+    pid=$!
+    still=0
+    while kill -0 $pid 2> /dev/null; do
+        sleep 0.5
+        if [ $(( $(date +%s) - start )) -ge $limit ]; then still=1; break; fi
+    done
+    if [ $still -eq 1 ]; then
+        look_at_it "$s" "$name"
+        taskkill //F //T //IM "$s.exe" > /dev/null 2>&1
+        kill $pid 2> /dev/null
+    fi
+    wait $pid
     rc=$?
+    if [ "$(wc -c < "$OUT/tests/$name.txt")" -gt 60000000 ]; then
+        { head -c 20000000 "$OUT/tests/$name.txt"; printf '\n... (cut: %s bytes)\n' "$(wc -c < "$OUT/tests/$name.txt")"; tail -c 2000000 "$OUT/tests/$name.txt"; } > "$OUT/tests/cut.tmp"
+        mv -f "$OUT/tests/cut.tmp" "$OUT/tests/$name.txt"
+    fi
+    if [ $still -eq 1 ]; then
+        rc=124
+        last=$(tail -c 2000 "$OUT/tests/$name.txt" | tr -d '\r' | grep -v '^ *$' | tail -n 1 | cut -c1-200)
+        printf '\nFAIL  (it stood still and was ended after %s s; its last line: %s)\n      windows: %s\n' "$limit" "$last" "$WINDOWS" >> "$OUT/tests/$name.txt"
+    fi
     t=$(( $(date +%s) - start ))
     # (Windows 0.100.0) a program that does not start at all (127: a DLL it needs is not found): name the missing DLLs
     if [ $rc -eq 127 ] && [ ! -s "$OUT/tests/$name.txt" ] && command -v dumpbin.exe > /dev/null; then

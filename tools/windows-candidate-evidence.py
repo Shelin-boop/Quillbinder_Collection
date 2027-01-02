@@ -39,9 +39,8 @@ def audit(results, commit, installer_only=False):
         dist = Path(tmp) / "dist"
         dist.mkdir()
         output = Path(tmp) / "preview.json"
-        label = runpy.run_path(str(tool))["cmake_var"]("APP_VERSION_LABEL_WINDOWS")
-        suffix = "-" + label if label else ""
-        named = dist / full.name.replace("-full-windows-", f"-full{suffix}-windows-")
+        feed = runpy.run_path(str(tool))
+        named = dist / f"Quillbinder-{feed['cmake_var']('APP_VERSION_WINDOWS')}-Windows.exe"   # (0.116.0: tools/file_names.py)
         shutil.copyfile(full, named)
         subprocess.run([sys.executable, "-I", str(tool), "--dist", str(dist), "--out", str(output),
                         "--tag", "test", "--repo", "test/fixture", "--system", "windows-x64",
@@ -49,7 +48,8 @@ def audit(results, commit, installer_only=False):
         program = json.loads(output.read_text(encoding="utf-8"))["systems"]["windows-x64"]["program"]
         item = program["setupFull"]
         if ("setup" in program or "update" in program or item["sha256"] != digest
-                or item["size"] != full.stat().st_size or item["name"] != named.name):
+                or item["size"] != full.stat().st_size or item["name"] != feed["file_names"].name_for_old_programs(named.name)
+                or not item["url"].endswith("/" + named.name)):
             raise ValueError("Unexpected update offer")
         print("Verified single full-file offer", program["version"], program["label"], program["runtime"])
     if installer_only:

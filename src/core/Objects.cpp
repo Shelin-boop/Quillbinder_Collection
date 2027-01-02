@@ -2,6 +2,7 @@
 #include "core/SafeSave.h"
 #include "core/crypto/Vault.h"
 #include "core/SaveBatch.h"
+#include "core/Series.h"
 #include "core/Paths.h"
 
 #include <QDir>
@@ -461,7 +462,11 @@ QStringList textLinks(const Object &o, const Category *c)
 Store::Store(const QString &projectFolder, QObject *parent) : QObject(parent), m_dir(projectFolder + QLatin1String("/objects"))
 {
     m_schema = schemaForNewProjects();
+    m_world = std::make_unique<series::World>(this, projectFolder);
+    connect(m_world.get(), &series::World::dirtied, this, &Store::dirtied);
 }
+
+Store::~Store() = default;
 
 bool Store::load(QString *error)
 {
@@ -509,6 +514,7 @@ bool Store::load(QString *error)
             m_objects.insert(o.id, o);
         }
     }
+    m_world->load(); // 0.116.0
     if (error && !m_warnings.isEmpty())
         *error = m_warnings.join(QLatin1Char('\n'));
     return true;
@@ -518,6 +524,8 @@ void Store::loadChanged(const QStringList &relativePaths)
 {
     bool schema = false;
     for (const QString &rel : relativePaths) {
+        if (series::isPart(rel))
+            continue; // (below, when the objects are as the other device wrote them)
         const QString file = QFileInfo(m_dir).absolutePath() + QLatin1Char('/') + rel;
         if (rel == QLatin1String("objects/schema.json")) {
             QByteArray bytes;
@@ -557,9 +565,10 @@ void Store::loadChanged(const QStringList &relativePaths)
     }
     if (schema)
         emit schemaChanged();
+    m_world->loadChanged(relativePaths);
 }
 
-bool Store::isDirty() const { return m_schemaDirty || !m_dirty.isEmpty() || !m_removedFiles.isEmpty() || !m_orphanPictures.isEmpty(); }
+bool Store::isDirty() const { return m_world->isDirty() || m_schemaDirty || !m_dirty.isEmpty() || !m_removedFiles.isEmpty() || !m_orphanPictures.isEmpty(); }
 
 QString Store::fileOf(const Object &o) const { return QStringLiteral("%1/%2/%3.json").arg(m_dir, o.category, o.id); }
 
@@ -596,6 +605,8 @@ void Store::writeUnsaved(const QString &dir, CopyTally *tally) const
         if (it != m_objects.constEnd())
             put(fileOf(*it), it->toJson());
     }
+    m_world->edited(m_dirty);
+    m_world->writeUnsaved(dir, tally);
 }
 
 void Store::removeLeftoversIn(const QString &projectFolder) const
@@ -611,12 +622,14 @@ void Store::removeLeftoversIn(const QString &projectFolder) const
     for (const QString &f : m_removedFiles)
         drop(f);
     for (const QString &f : m_orphanPictures)
-        drop(picturePath(f));
+        if (!m_world->usesPicture(f))
+            drop(picturePath(f));
 }
 
 bool Store::save(QString *error)
 {
     bool ok = true;
+    m_world->edited(m_dirty); // 0.116.0: what was changed in the sheets of a series is news for the other books
     if (m_schemaDirty || (!m_schemaLoaded && (!m_objects.isEmpty() || !m_removedFiles.isEmpty()))) {
         // a damaged schema file is kept aside (a copy through safesave, so that a follower captures it) before it is replaced
         const QString sf = m_dir + QLatin1String("/schema.json");
@@ -637,6 +650,8 @@ bool Store::save(QString *error)
         if (!writeJson(fileOf(*it), it->toJson(), error, it->name, [this, id] { m_dirty.remove(id); }))
             ok = false;
     }
+    if (ok && !m_world->save(error)) // (in the same save as the objects)
+        ok = false;
     // 0.65.0 (audit F09): files of removed objects and replaced pictures go only after every write of this save is in
     // place (before, a picture was deleted while the object's file that still named it had not been written); a
     // picture that cannot be removed is tried again at the next save
@@ -649,7 +664,7 @@ bool Store::save(QString *error)
         }
         QStringList left;
         for (const QString &p : std::as_const(m_orphanPictures))
-            if (QFile::exists(picturePath(p)) && !safesave::removeFile(picturePath(p)))
+            if (!m_world->usesPicture(p) && QFile::exists(picturePath(p)) && !safesave::removeFile(picturePath(p)))
                 left << p;
         m_orphanPictures = left;
     };
@@ -678,6 +693,7 @@ void Store::setSchema(const Schema &s)
         if (m_schema.category(f.category))
             m_schema.folders << f;
     touchSchema();
+    m_world->schemaEdited();
     emit schemaChanged();
 }
 
@@ -733,7 +749,21 @@ QString Store::create(const QString &category, const QString &folder, const QStr
     m_dirty.insert(o.id);
     emit dirtied();
     emit objectAdded(o.id);
+    m_world->added(o.id);
     return o.id;
+}
+
+void Store::putFromSeries(const Object &o)
+{
+    const bool there = m_objects.contains(o.id);
+    m_objects.insert(o.id, o);
+    m_removedFiles.remove(o.id);
+    m_dirty.insert(o.id);
+    emit dirtied();
+    if (there)
+        emit objectChanged(o.id, nullptr);
+    else
+        emit objectAdded(o.id);
 }
 
 void Store::update(const Object &o, QObject *source)
@@ -773,7 +803,7 @@ void Store::remove(const QString &id)
     QStringList touched;
     for (Object &o : m_objects) {
         const Category *c = m_schema.category(o.category);
-        if (!c)
+        if (!c || m_world->keepsLinks(o.id, id)) // (0.116.0: in the other books of the series the link still leads somewhere)
             continue;
         bool changed = false;
         // links in texts become plain words: [Ashvale](qbobj://<id>) -> Ashvale
@@ -823,6 +853,7 @@ QString Store::duplicate(const QString &id)
     m_dirty.insert(o.id);
     emit dirtied();
     emit objectAdded(o.id);
+    m_world->added(o.id);
     return o.id;
 }
 

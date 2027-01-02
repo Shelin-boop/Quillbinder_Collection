@@ -183,7 +183,7 @@ nsingles=$(echo $singles | wc -w)
 # Keep the signed package checks above. Stage exactly the installer tested by
 # win-setup.sh, only once every check has passed. No feed or signing key here.
 if [ "$failed" -eq 0 ]; then
-    installer="Quillbinder-$ver-full$sfx-windows-x64-setup.exe"
+    installer="Quillbinder-$ver-Windows.exe"   # (0.116.0: the name it has on the release page, tools/file_names.py)
     source="$WORK/build-names/Quillbinder-$ver-full-windows-x64-setup.exe"
     if cp "$source" "$OUT/files/$installer" && cmp -s "$source" "$OUT/files/$installer" \
         && ( cd "$OUT/files" && sha256sum "$installer" > "$OUT/full-setup.sha256" ); then

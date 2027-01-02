@@ -31,6 +31,9 @@ import sys
 import urllib.parse
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_names  # noqa: E402 (beside this file: what a file of a release is, by its name)
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # the files a program block can name: the program update, Linux's AppImages, the full Windows installer
 FILE_KINDS = ("update", "appimage", "appimageFull", "setupFull", "apk")
@@ -92,7 +95,7 @@ def file_entry(path, repo, tag):
     name = os.path.basename(path)
     return {
         "url": "https://github.com/%s/releases/download/%s/%s" % (repo, urllib.parse.quote(tag), urllib.parse.quote(name)),
-        "name": name,
+        "name": file_names.name_for_old_programs(name),
         "size": os.path.getsize(path),
         "sha256": h.hexdigest(),
     }
@@ -112,6 +115,7 @@ def whats_new(version, own=""):
         if m:
             lines = re.findall(r"^- \*\*(.+?)\*\*", m.group(1), re.M)
             out += [re.sub(r"\s+", " ", x).strip().rstrip(".") + "." for x in lines]
+    out = [x.replace("{{APP}}", "Quillbinder") for x in out]   # the program shows these lines as they are
     return out[:8]
 
 
@@ -150,8 +154,7 @@ def main():
     if args.windows_full_only:
         if args.system != "windows-x64" or runtime != default_runtime or label != cmake_var("APP_VERSION_LABEL_WINDOWS"):
             ap.error("Windows distribution must match this build's platform, runtime and label")
-        suffix = "-" + label if label else ""
-        expected = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        expected = f"Quillbinder-{version}-Windows.exe"
         setup = os.path.join(args.dist, expected)
         if (os.listdir(args.dist) != [expected] or os.path.islink(setup)
                 or not os.path.isfile(setup) or not os.path.getsize(setup)):
@@ -181,20 +184,20 @@ def main():
     addons = {}
     windows = args.system.startswith("windows")
     if windows:
-        suffix = "-" + label if label else ""
-        installer = f"Quillbinder-{version}-full{suffix}-windows-x64-setup.exe"
+        installer = f"Quillbinder-{version}-Windows.exe"
         path = os.path.join(args.dist, installer)
         if not os.path.isfile(path) or not os.path.getsize(path):
             ap.error(f"missing or empty full installer: {installer}")
         program["setupFull"] = file_entry(path, args.repo, args.tag)
         names = []  # Never import legacy program packages or other assets.
     for name in names:
-        if name.startswith("Quillbinder-Translation-Server"):
+        system, what = file_names.kind(name)
+        if what.endswith("-server"):
             continue   # (0.110.0) a program of its own: the check for updates must never offer it as Quillbinder
         path = os.path.join(args.dist, name)
-        if name.endswith(".AppImage") and version in name:
-            program["appimageFull" if "-full-" in name else "appimage"] = file_entry(path, args.repo, args.tag)
-        elif args.system.startswith("android") and name.endswith(".apk") and version in name:
+        if system == "linux" and version in name:
+            program["appimageFull" if what == "full" else "appimage"] = file_entry(path, args.repo, args.tag)
+        elif args.system.startswith("android") and system == "android" and version in name:
             program["apk"] = file_entry(path, args.repo, args.tag)
         elif name.endswith(".qbpkg"):
             m = manifest_of(path)
