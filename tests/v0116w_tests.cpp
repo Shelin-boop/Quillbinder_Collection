@@ -8,10 +8,14 @@ static const char *kSuite = "v0116w";
 #include <QSignalSpy>
 #include "v0116_two.h"
 #include "core/Zip.h"
+#include "core/collab/PathClass.h"
+#include "core/collab/Questions.h"
+#include "core/collab/Reconcile.h"
 #include "core/crypto/ProjectCrypto.h"
 #include "core/crypto/ProjectKeys.h"
 #include "core/crypto/Vault.h"
 #include "import/ScrivenerFormat.h"
+#include <QCryptographicHash>
 #include <QFileDialog>
 #include <QInputDialog>
 
@@ -822,7 +826,159 @@ static void tablet(const QString &W)
     d.w->closeProject();
 }
 
+
+// ---------------------------------------------------------------- the moments between
+
+// The commit of one device is there, and the other one does not know it yet: a few milliseconds, or as long as its window is busy. What is changed in
+// that moment comes second, and nothing of the first may go. (Found by "two" on a busy Windows machine: once in 300 tries.)
+static void moment(const QString &W)
+{
+    const Book b = makeBook(W);
+    const QString edda = b.object.value(QS("Edda")), lena = b.object.value(QS("Lena Holt"));
+    const auto fileOf = [](const QString &scene) { return QS("tooldata/who-appears/s-%1.json").arg(scene); };
+    const auto read = [](const QString &path) { QFile f(path); return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray(); };
+    const auto write = [](const QString &path, const QByteArray &bytes) { QDir().mkpath(QFileInfo(path).absolutePath()); QFile f(path); return f.open(QIODevice::WriteOnly) && f.write(bytes) == bytes.size(); };
+    const auto marked = [&](const QString &scene, const QString &ofEdda, const QString &ofLena) {
+        QJsonObject m;
+        if (!ofEdda.isEmpty())
+            m.insert(edda, ofEdda);
+        if (!ofLena.isEmpty())
+            m.insert(lena, ofLena);
+        return QJsonDocument(QJsonObject{{QS("format"), 1}, {QS("scene"), scene}, {QS("marks"), m}}).toJson(QJsonDocument::Compact);
+    };
+    const auto marksIn = [&](const QString &folder, const QString &scene) {
+        const QJsonObject m = QJsonDocument::fromJson(read(folder + QLatin1Char('/') + fileOf(scene))).object().value(QS("marks")).toObject();
+        return m.value(edda).toString() + QLatin1Char(' ') + m.value(lena).toString();
+    };
+
+    // ---- the window hears of its own change when the other device's, made from it, is in the folder already (both were placed in one go)
+    {
+        Desk d(b.index);
+        Board *x = d.board();
+        const QString map = x->addLine(QS("The Map")), road = x->addLine(QS("The Road"));
+        const QString rel = QS("tooldata/plot-grid/s-%1.json").arg(b.scenes[5]), full = b.folder + QLatin1Char('/') + rel;
+        x->setNote(b.scenes[5], map, QS("Words of this device."));
+        check(x->flush(), QS("(written)"));
+        QJsonObject o = QJsonDocument::fromJson(read(full)).object(), n = o.value(QS("notes")).toObject();
+        n.insert(road, QS("Words of the other one."));
+        o.insert(QS("notes"), n);
+        check(!n.value(map).toString().isEmpty() && write(full, QJsonDocument(o).toJson()), QS("(the other device's is there)"));
+        x->readAgain({rel}, true);
+        x->readAgain({rel});
+        check(x->note(b.scenes[5], map) == QS("Words of this device.") && x->note(b.scenes[5], road) == QS("Words of the other one."), QS("The word of an own change comes late: the other device's note stays"), x->note(b.scenes[5], road));
+        check(x->flush() && read(full).contains("Words of the other one."), QS("... also in the file"));
+        x->setNote(b.scenes[5], road, QString());
+        check(x->flush() && !read(full).contains("Words of the other one.") && read(full).contains("Words of this device."), QS("... until it is deleted here"));
+        d.w->closeProject();
+    }
+
+    Two t(W, b);
+    if (!t.ok)
+        return;
+    {
+        Board *x = t.a.board();
+        const QString scene = b.scenes[4], full = t.a.folder + QLatin1Char('/') + fileOf(scene);
+        x->setMark(scene, edda, Mark::Here);
+        check(x->flush(), QS("(handed to the host)")); // (on its way: the file is not there yet)
+        x->setMark(scene, edda, Mark::Mentioned);
+        check(x->flush() && write(full, marked(scene, QS("here"), QS("here"))), QS("(and once more)"));
+        x->readAgain({fileOf(scene)}, true);
+        x->readAgain({fileOf(scene)});
+        check(x->mark(scene, edda) == Mark::Mentioned && x->mark(scene, lena) == Mark::Here, QS("The same while a second change is on its way: both are there"), QS("%1 %2").arg(int(x->mark(scene, edda))).arg(int(x->mark(scene, lena))));
+        check(until([&] { return !x->isDirty() && marksIn(t.a.folder, scene).startsWith(QS("mentioned")) && marksIn(t.b.folder, scene).startsWith(QS("mentioned")); }, 15000), QS("... and the second one arrives"), marksIn(t.b.folder, scene));
+    }
+
+    // ---- the host has the change of one device, and the other one hands in its own before it hears of that
+    HostSession *host = t.a.svc->hostSession(t.uuid);
+    const auto handIn = [](const Two::Device &d, const QString &uuid, const QString &path, const QByteArray &bytes) {
+        proto::Unit u;
+        u.name = classify(path).resource;
+        proto::FileOp f;
+        f.path = path;
+        f.hash = QString::fromLatin1(QCryptographicHash::hash(bytes, QCryptographicHash::Sha256).toHex());
+        f.size = bytes.size();
+        u.files << f;
+        return !d.svc->clientSession(uuid)->submit({u}, {{f.hash, bytes}}).isEmpty();
+    };
+    // `second` hands in `bytes` in the moment in which the host has a commit of `first`
+    const auto between = [&](const Two::Device &first, const Two::Device &second, const QString &path, const QByteArray &bytes, const std::function<void()> &start) {
+        QObject ctx;
+        bool in = false;
+        QObject::connect(host, &HostSession::committed, &ctx, [&](qint64, const QString &, const QString &actor) {
+            if (!in && actor == first.id->deviceId())
+                in = handIn(second, t.uuid, path, bytes);
+        });
+        start();
+        return until([&] { return in; });
+    };
+    {
+        const QString scene = b.scenes[7];
+        check(between(t.b, t.a, fileOf(scene), marked(scene, QS("here"), QString()), [&] { t.b.board()->setMark(scene, lena, Mark::Here); }), QS("(the device that hosts comes second)"));
+        check(until([&] { return marksIn(t.a.folder, scene) == QS("here here") && marksIn(t.b.folder, scene) == QS("here here"); }, 15000), QS("The device that hosts changes the same file in that moment: both changes are there"),
+              marksIn(t.a.folder, scene) + QS(" / ") + marksIn(t.b.folder, scene));
+    }
+    {
+        const QString scene = b.scenes[8];
+        check(between(t.a, t.b, fileOf(scene), marked(scene, QString(), QS("here")), [&] { t.a.board()->setMark(scene, edda, Mark::Here); }), QS("(the other device comes second)"));
+        check(until([&] { return marksIn(t.a.folder, scene) == QS("here here") && marksIn(t.b.folder, scene) == QS("here here"); }, 15000), QS("... and so does the other device"),
+              marksIn(t.a.folder, scene) + QS(" / ") + marksIn(t.b.folder, scene));
+    }
+    {   // ... and once more in the moment in which both were brought together: that commit is one of the device that hosts, and its window does not know it yet
+        const QString scene = b.scenes[10], mara = b.object.value(QS("Mara Holt"));
+        QObject ctx;
+        bool in = false;
+        QObject::connect(host, &HostSession::committed, &ctx, [&](qint64, const QString &, const QString &actor) {
+            if (in || actor != t.a.id->deviceId())
+                return;
+            QJsonObject o = QJsonDocument::fromJson(marked(scene, QS("here"), QString())).object(), m = o.value(QS("marks")).toObject();
+            m.insert(mara, QS("here"));
+            o.insert(QS("marks"), m);
+            in = handIn(t.a, t.uuid, fileOf(scene), QJsonDocument(o).toJson(QJsonDocument::Compact));
+        });
+        check(between(t.b, t.a, fileOf(scene), marked(scene, QS("here"), QString()), [&] { t.b.board()->setMark(scene, lena, Mark::Here); }) && until([&] { return in; }), QS("(three changes, each in the moment of the one before)"));
+        const auto all = [&](const QString &folder) {
+            const QJsonObject m = QJsonDocument::fromJson(read(folder + QLatin1Char('/') + fileOf(scene))).object().value(QS("marks")).toObject();
+            return m.size() == 3 && m.contains(mara) && m.contains(edda) && m.contains(lena);
+        };
+        check(until([&] { return all(t.a.folder) && all(t.b.folder); }, 15000), QS("A third change comes while two are brought together: all three are there"), QString::fromUtf8(read(t.a.folder + QLatin1Char('/') + fileOf(scene))));
+    }
+    {   // what was there before: each changes one of the two (before, the older of the two values stood, and the window sent its own every half second)
+        const QString scene = b.scenes[9];
+        t.a.board()->setMark(scene, edda, Mark::Mentioned);
+        t.a.board()->setMark(scene, lena, Mark::Mentioned);
+        check(until([&] { return marksIn(t.b.folder, scene) == QS("mentioned mentioned") && t.b.board()->mark(scene, lena) == Mark::Mentioned; }, 15000), QS("(both have the scene)"));
+        QTest::qWait(300);
+        const qint64 seq = host->seq();
+        check(between(t.a, t.b, fileOf(scene), marked(scene, QS("mentioned"), QS("not")), [&] { t.a.board()->setMark(scene, edda, Mark::Here); }), QS("(the other device comes second)"));
+        check(until([&] { return marksIn(t.a.folder, scene) == QS("here not") && marksIn(t.b.folder, scene) == QS("here not"); }, 15000), QS("Each changes another mark of the same scene: both changes stand"),
+              marksIn(t.a.folder, scene) + QS(" / ") + marksIn(t.b.folder, scene));
+        QTest::qWait(1500);
+        check(host->seq() <= seq + 4, QS("... and then there is quiet"), QString::number(host->seq() - seq));
+    }
+    {   // a file that is no story table: a character's sheet (the fault was there since 0.111.0)
+        QString path;
+        const QDir objects(t.a.folder + QS("/objects"));
+        for (const QString &kind : objects.entryList(QDir::Dirs | QDir::NoDotAndDotDot))
+            if (objects.exists(kind + QLatin1Char('/') + edda + QS(".json")))
+                path = QS("objects/") + kind + QLatin1Char('/') + edda + QS(".json");
+        const auto with = [&](const QString &name) {
+            QJsonObject o = QJsonDocument::fromJson(read(t.a.folder + QLatin1Char('/') + path)).object();
+            o.insert(QS("name"), name);
+            return QJsonDocument(o).toJson();
+        };
+        check(!path.isEmpty(), QS("(the sheet of Edda)"));
+        const QByteArray here = with(QS("Edda of the Desk")), there = with(QS("Edda of the Tablet"));
+        check(between(t.b, t.a, path, here, [&] { handIn(t.b, t.uuid, path, there); }), QS("(the device that hosts comes second)"));
+        QByteArray stands, other;
+        check(until([&] {
+            const QList<Conflict> l = questionsIn(t.a.folder);
+            stands = read(t.a.folder + QLatin1Char('/') + path);
+            return l.size() == 1 && readOther(t.a.folder, l.first(), &other) && ((stands.contains("of the Tablet") && other.contains("of the Desk")) || (stands.contains("of the Desk") && other.contains("of the Tablet")));
+        }, 15000), QS("A character's sheet, saved on both in that moment: none of the two is lost, the writer is asked"), QS("%1 questions; ").arg(questionsIn(t.a.folder).size()) + QString::fromUtf8(stands.left(300)));
+    }
+}
+
 int main(int argc, char **argv)
 {
-    return storyMain(argc, argv, {{"names", names}, {"table", table}, {"corrected", corrected}, {"pointers", pointers}, {"alive", alive}, {"dialog", dialog}, {"safe", safe}, {"two", two}, {"kept", kept}, {"reader", reader}, {"look-dark", look}, {"tablet-de", tablet}});
+    return storyMain(argc, argv, {{"names", names}, {"table", table}, {"corrected", corrected}, {"pointers", pointers}, {"alive", alive}, {"dialog", dialog}, {"safe", safe}, {"two", two}, {"moment", moment}, {"kept", kept}, {"reader", reader}, {"look-dark", look}, {"tablet-de", tablet}});
 }

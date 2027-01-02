@@ -257,6 +257,9 @@ public:
     qint64 foundSetBack() const { return m_foundSetBack; }
     qint64 seq() const { return m_seq; }
     qint64 revOf(const QString &resource) const { return m_revs.value(resource); }
+    // 0.116.0: what the commits after this one changed (keys of Versions.h), without those of this device's windows: what its service brought together
+    // (`ofService`, operations) no window has seen. False: the log does not go back so far.
+    bool changedSince(qint64 seq, const QString &butDevice, const QSet<QString> &ofService, QSet<QString> *keys) const;
     QJsonArray setBacks() const { return m_setBacks; } // (0.111.0) see onJoin()
     QHash<QString, qint64> revs() const { return m_revs; }
     // 0.111.0: the request became a commit: what it writes is in the folder

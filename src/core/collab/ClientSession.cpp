@@ -1627,10 +1627,21 @@ QString ClientSession::submit(QList<Unit> units, const QHash<QString, QByteArray
         arr.append(toJson(u));
     const qint64 at = m_cfg.clock ? m_cfg.clock->wallMs() : 0;
     Newer all;
-    if (!newer)
+    if (newer)
+        all = *newer;
+    else
         for (auto it = older.constBegin(); it != older.constEnd(); ++it)
             all.resources.insert(it.key());
-    const QString id = m_outbox->add(arr, blobs, at, error, QString(), m_cfg.loopback ? ChangeTick() : m_versions.nextTick(at), madeFrom(units, newer ? *newer : all));
+    // 0.116.0: The host has a commit of another device already, and this session, the host's own, hears of it in a moment. Its window does not know that
+    // commit, but the versions are the host's: the change would count as made from it, and when the host refused it, it replaced the other device's
+    // without a question (v0116w, two corrections at the same moment). (Only while this session is in step with the host: one that begins has no state
+    // of its own yet, and its window has read what the folder has.)
+    if (m_cfg.loopback && m_cfg.host && m_state == State::Ready && m_cfg.host->seq() > m_seq && !m_cfg.host->changedSince(m_seq, m_cfg.deviceId, m_ofService, &all.keys))
+        for (const Unit &u : std::as_const(units))
+            for (auto it = u.bases.constBegin(); it != u.bases.constEnd(); ++it)
+                if (m_cfg.host->revOf(it.key()) > m_revs.value(it.key()))
+                    all.resources.insert(it.key());
+    const QString id = m_outbox->add(arr, blobs, at, error, QString(), m_cfg.loopback ? ChangeTick() : m_versions.nextTick(at), madeFrom(units, all));
     if (!id.isEmpty() && !m_cfg.loopback)
         emit counted(m_versions.site());
     if (!id.isEmpty())

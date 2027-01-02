@@ -5,6 +5,16 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.116.0: two changes of the same file in the same moment (2027-01-02, Windows 74876b0b and cb0d8e61)
+- **Found** by Windows' complete test (v0116w, "At the same moment in the same scene"), about once in 300 tries; the program was the same on all systems. Three causes:
+  - *The story tables' board* (`story::Board::readAgain`, `own`): the word of an own change comes when the other device's change, made from it, is in the folder already. The board took the file as its own last state; what the other one had added looked like something removed here, and it was removed on every device. It keeps what it
+    handed in now (`m_sent`), and that is what it knows.
+  - *The session of the device that hosts* (`ClientSession::submit`): its versions are the host's, so a change that its window made before the session heard of another device's commit counted as made from that commit, and replaced it without a question when the host had refused it. Every file without a lock, since 0.111.0.
+    `HostSession::changedSince()` says what the session has not heard of; these parts count as not known. What the service itself brought together (`m_ofService`) is a commit of this device, but no window has seen it: not known, either. Only while the session is `Ready`: one that begins has no state of its own yet (v0111q, v0114f).
+  - *`story::mergeFiles`* had no common version: a changed mark never got through, and its window sent it again every half second. A change of a story file carries what it was made from (`was`, as for an item's fields).
+- **Checks**: v0116w, part `moment` (30). They need no luck: the second change is handed in from `HostSession::committed` of the first. To play it by chance: both windows change the same scene 0 to 80 ms apart, and in every fourth round one is busy just when its change goes out (460 rounds on this line's PC build: none lost).
+- A test that ends a window has to hand over its last change as the program does (`Win::close`, `tests/nas_fixture.h`): without it v0113s failed once on a busy machine.
+
 ## 0.116.0: the server is the main one of a project that was put on it (2027-01-01)
 - **The writer's rule** (2027-01-01): a project that was put on the NAS has the NAS as its main server, as long as the writer does not decide otherwise. Another device only stands in, for a while or for a week, and the project goes back the moment the server can be reached. No votes about that: this is no sync for several authors.
 - **Main server** (`Authority::mainServer`): a Quillbinder server (`PeerRecord::server`, `Service::isServer`) that is the *first* in the membership's order of hosts. Nothing new is stored: Put on the Server and Transfer Hosting on the server's page have set that place since 0.111.0. `ServiceControl::transferHosting` (a device's menu) sets it now, too, when the
