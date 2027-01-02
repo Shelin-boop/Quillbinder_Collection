@@ -16,6 +16,7 @@
 
 #include <QAbstractItemView>
 #include <QApplication>
+#include <QComboBox>
 #include <QCompleter>
 #include <QCoreApplication>
 #include <QGraphicsScene>
@@ -419,6 +420,22 @@ bool keyboardWord(QObject *o, const QInputMethodEvent *e)
 }
 
 void keyboardKey() { words()->keyCame(); }
+
+// (Android 0.116.0) A list one can also write in adds the end of an entry while one writes: after "E" there is "Evening", and "vening" is marked, so
+// the next letter takes its place. In an Android program Qt marks that end only in a field that wants no suggestions from the keyboard
+// (QLineEditPrivate::completionHighlighted). In all others it stayed in the text, unmarked, and the next letters came before it: "Evening" written
+// letter by letter became something like "Evveenniinngg". The list asks the keyboard (the field takes that from it), the field decides about the mark.
+void addedEnd(QWidget *w)
+{
+    auto *line = qobject_cast<QLineEdit *>(w);
+    const QCompleter *c = line ? line->completer() : nullptr;
+    if (!c || c->completionMode() != QCompleter::InlineCompletion)
+        return;
+    const Qt::InputMethodHints hints = line->inputMethodHints() | Qt::ImhNoPredictiveText;
+    if (auto *box = qobject_cast<QComboBox *>(line->parentWidget()))
+        box->setInputMethodHints(hints);
+    line->setInputMethodHints(hints);
+}
 
 // Qt gives the keys to the window that opened last, also when it is a list that a field opens while one writes in it (QCompleter: the quick
 // search, the names in a script). The on-screen keyboard closed then, as a list takes no text: after two letters it was gone. As a window of

@@ -44,6 +44,8 @@ Manual in the program) describes every function.
   *Quillbinder-0.116.0-Linux-NAS-Server.tar.gz*, and the translation server for Linux and for Windows. The word "beta" stands on the release page and in the program, no longer in the names. **Check for Updates** in earlier versions finds the new files.
 - **The setup text for the NAS names the right version of the server.** **Help > NAS Server and Encryption Guide** on a tablet hands out the text for the Docker app. In 0.114 and 0.115 that text still asked for server 0.113. If you set up your server with it, write `0.116` at the end of the line that begins with `image:` and press **Deploy** again.
 - **A long status fits on its card.** On the corkboard, a long status stamped across a card was cut off at both ends. Now it gets a little smaller.
+- **A word typed into a list stays as you type it.** Some fields offer a list and also take a word of your own: the time of a scene, a choice in a character sheet, the font. On a tablet, such a field added the end of a word from the list and then put your next letters in front of it: "Evening", typed letter
+  by letter, became a mixture of both. Now the added end is marked, and your next letter takes its place, as on a computer.
 
 ## 0.115.0 beta (Android)
 

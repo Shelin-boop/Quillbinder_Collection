@@ -74,6 +74,8 @@ QString keyboardText(const KeyboardState &k);
 // keyboard writes or marks stays in the text, and what the keyboard changes in it comes in as keys. true: the event is done.
 bool keyboardWord(QObject *text, const QInputMethodEvent *event);
 void keyboardKey(); // a key came from Android itself
+// A field that adds the end of a word by itself (a list one can also write in), as it is shown: the end it adds is marked, as on a computer.
+void addedEnd(QWidget *field);
 // A list that a field opens while one writes in it, as it is shown or gets its place: the on-screen keyboard stays open, the list stands above it.
 void suggestionList(QWidget *list);
 // The tests' stand-ins for Qt's part for Android: "nothing is held" and "read the text again" (false: not now). Empty: the real ones.

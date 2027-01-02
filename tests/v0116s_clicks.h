@@ -23,9 +23,12 @@ static void tap(QWidget *w, const QPoint &at = QPoint())
 {
     reveal(w);
     const QPoint p = at.isNull() ? w->rect().center() : at;
-    QTest::touchEvent(w, finger()).press(0, p, w);
+    // (the window gets the touch, as from the system: on a tablet, where every window fills the screen, Qt's test would look for the one in front)
+    QWindow *win = w->window()->windowHandle();
+    const QPoint there = w->mapTo(w->window(), p);
+    QTest::touchEvent(win, finger()).press(0, there, win);
     QTest::qWait(30);
-    QTest::touchEvent(w, finger()).release(0, p, w);
+    QTest::touchEvent(win, finger()).release(0, there, win);
     QTest::qWait(30);
 }
 // a menu that stands open: its line is clicked where it stands
@@ -44,26 +47,42 @@ static bool pick(QMenu *m, const QString &text)
 // the button's menu, opened with the mouse or a finger, and a line in it. The menu has an event loop of its own: the click comes from a timer.
 static bool pickFrom(QToolButton *b, const QString &text, bool byFinger = false)
 {
-    bool ok = false;
+    bool ok = false, done = false;
     if (!b || !b->isVisible())
         return false;
     QStringList lines;
-    QTimer::singleShot(150, b, [&] {
+    // (2027-01-02: it looks until the menu is there. A finger's button opens it only when the finger is up, and a slow tablet takes longer than the 150 ms
+    // that this waited; the menu that came after them stood open over all that followed)
+    QTimer look;
+    int seen = 0, looks = 0;
+    QObject::connect(&look, &QTimer::timeout, b, [&] {
         QMenu *m = qobject_cast<QMenu *>(QApplication::activePopupWidget());
-        if (!m)
+        if (!m) {
+            seen = 0;
+            if (++looks > 160) {
+                look.stop();
+                done = true;
+            }
             return;
+        }
+        if (++seen < 4)
+            return;
+        look.stop();
         for (QAction *a : m->actions())
             lines << a->text();
         ok = pick(m, text);
         if (!ok)
             m->close();
+        done = true;
     });
+    look.start(30);
     reveal(b);
     if (byFinger)
         tap(b);
     else
         QTest::mouseClick(b, Qt::LeftButton);
-    until([&] { return ok || !QApplication::activePopupWidget(); }, 2000);
+    until([&] { return done; }, 8000);
+    look.stop();
     QTest::qWait(200);
     if (!ok)
         std::printf("      the menu had: %s\n", qPrintable(lines.join(QS(" | "))));

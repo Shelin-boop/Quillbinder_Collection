@@ -11,6 +11,7 @@
 //   - held upright the details are below the table, every button is whole and large enough for a finger, one of them closes the window
 //   - a finger scrolls the table, a tap chooses a cell, the next one opens it
 //   - a note that is being typed is kept when Android puts the program away, and the writer goes on with it
+// A list one can also write in: the end that it adds to a word is marked, and the next letters take its place.
 //
 //   ./qb_v0116a_tests /tmp/shots
 #include "v0116r_common.h"
@@ -20,6 +21,7 @@
 #include "core/Objects.h"
 #include "core/StoryBoard.h"
 #include "ui/AppSettings.h"
+#include "ui/FontBox.h"
 #include "ui/LiveSyncControl.h"
 #include "ui/LiveSyncDialogs.h"
 #include "ui/MainWindow.h"
@@ -38,13 +40,16 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QComboBox>
+#include <QCompleter>
 #include <QIcon>
 #include <QInputDialog>
 #include <QImage>
 #include <QInputMethod>
+#include <QInputMethodEvent>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QLineEdit>
 #include <QListWidget>
 #include <QMainWindow>
 #include <QPainter>
@@ -61,6 +66,7 @@
 #include <QTimer>
 #include <QToolButton>
 #include <QTranslator>
+#include <QVBoxLayout>
 
 #include <limits>
 
@@ -679,6 +685,60 @@ static void transferWindow()
     livesync::setLiveSyncControl(nullptr);
 }
 
+// A list one can also write in adds the end of an entry while one writes. In an Android program Qt leaves that end unmarked, so the next letters came
+// before it, not in its place: "Evening" in the field for the time of a scene became a mixture of both (v0116t on the emulated tablet, 2027-01-02).
+// Qt for a computer marks it always: there only the first line of each field here fails without the repair.
+static void addedEnds()
+{
+    mobile::installCare();
+    QMainWindow w;
+    auto *all = new QWidget;
+    auto *column = new QVBoxLayout(all);
+    auto *list = new QComboBox; // (as the time of a scene, and a choice in the sheet of a character)
+    list->setEditable(true);
+    list->setInsertPolicy(QComboBox::NoInsert);
+    list->addItems({QString(), QS("Morning"), QS("Evening"), QS("good friend")});
+    auto *fonts = new FontBox(nullptr);
+    auto *plain = new QLineEdit;
+    plain->setCompleter(new QCompleter(QStringList{QS("Evening")}, plain)); // (its list opens below: nothing is added)
+    for (QWidget *f : std::initializer_list<QWidget *>{list, fonts, plain})
+        column->addWidget(f);
+    w.setCentralWidget(all);
+    w.resize(600, 400);
+    w.show();
+    QTest::qWait(200);
+    const auto asks = [](const QWidget *f) { return f->inputMethodHints().testFlag(Qt::ImhNoPredictiveText); };
+    check(asks(list) && asks(list->lineEdit()), QS("A list one can write in asks the keyboard for no suggestions: only then Qt marks the end that is added"));
+    check(asks(fonts) && asks(fonts->lineEdit()), QS("... and so does the list of the fonts"));
+    check(!asks(plain), QS("... a field whose suggestions stand in a list below it keeps those of the keyboard"));
+    QLineEdit *e = list->lineEdit();
+    e->setFocus();
+    const auto byKeys = [&](const QString &text) {
+        e->selectAll();
+        QTest::keyClicks(e, text);
+        return e->text();
+    };
+    QString got = byKeys(QS("E"));
+    check(got == QS("Evening") && e->selectedText() == QS("vening"), QS("After the first letter the rest is there and marked"), got + QS(" / ") + e->selectedText());
+    got = byKeys(QS("Evening"));
+    check(got == QS("Evening"), QS("A word of the list, written letter by letter"), got);
+    got = byKeys(QS("good neighbor"));
+    check(got == QS("good neighbor"), QS("... and one that begins like one of the list"), got);
+    // the same from the on-screen keyboard: each letter as a text that it hands over
+    e->selectAll();
+    for (const QChar c : QS("good neighbor")) {
+        QInputMethodEvent ev;
+        ev.setCommitString(QString(c));
+        QApplication::sendEvent(e, &ev);
+    }
+    check(e->text() == QS("good neighbor"), QS("... also from the on-screen keyboard"), e->text());
+    const QString family = fonts->itemText(fonts->count() - 1);
+    e = fonts->lineEdit();
+    e->setFocus();
+    got = byKeys(family);
+    check(!family.isEmpty() && got == family, QS("The name of a font"), got);
+}
+
 int main(int argc, char **argv)
 {
     QTemporaryDir home;
@@ -706,13 +766,15 @@ int main(int argc, char **argv)
     as.backupOnClose = as.backupOnOpen = false;
     as.save();
     theme::apply();
-    const QByteArray only = qgetenv("QB_V0116A_PART"); // (revision, story, transfer)
+    const QByteArray only = qgetenv("QB_V0116A_PART"); // (revision, story, transfer, ends)
     if (only.isEmpty() || only == "revision")
         revisionPass(home.path());
     if (only.isEmpty() || only == "story")
         storyWindow(home.path());
     if (only.isEmpty() || only == "transfer")
         transferWindow();
+    if (only.isEmpty() || only == "ends")
+        addedEnds();
     std::printf("%d failure(s)\n", failures);
     return failures ? 2 : 0;
 }

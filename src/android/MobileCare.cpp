@@ -528,6 +528,8 @@ public:
                 keepOutOfPictures(static_cast<QWidget *>(o));
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
                 slimStack(stack);
+            if (o->isWidgetType())
+                addedEnd(static_cast<QWidget *>(o));
             if (auto *menu = qobject_cast<QMenu *>(o)) {
                 keepBelowBar(menu);
                 // (Android 0.95.0, to-do item 107) the start check waits for this line before it sends keys to the menu,

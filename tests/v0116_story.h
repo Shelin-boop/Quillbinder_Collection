@@ -20,6 +20,7 @@
 #include "ui/TextEditor.h"
 #include "ui/Theme.h"
 #include "ui/WindowCare.h"
+#include "qbtest_child.h"
 
 #include <QApplication>
 #include <QCheckBox>
@@ -159,9 +160,12 @@ static QString outDir;
 }
 [[maybe_unused]] static void tap(QWidget *w, const QPoint &p)
 {
-    QTest::touchEvent(w, finger()).press(1, p, w);
+    // (the window gets the touch, as from the system: on a tablet, where every window fills the screen, Qt's test would look for the one in front)
+    QWindow *win = w->window()->windowHandle();
+    const QPoint at = w->mapTo(w->window(), p);
+    QTest::touchEvent(win, finger()).press(1, at, win);
     QTest::qWait(40);
-    QTest::touchEvent(w, finger()).release(1, p, w);
+    QTest::touchEvent(win, finger()).release(1, at, win);
     QTest::qWait(40);
 }
 [[maybe_unused]] static QPointingDevice *pen()
@@ -418,9 +422,12 @@ struct Desk {
                 QProcessEnvironment e = QProcessEnvironment::systemEnvironment();
                 e.insert(QS("QB_STORY_PART"), QString::fromLatin1(p.first));
                 child.setProcessEnvironment(e);
-                child.setProcessChannelMode(QProcess::ForwardedChannels);
-                child.start(QCoreApplication::applicationFilePath(), {outDir});
-                const bool ended = child.waitForFinished(120000) && child.exitStatus() == QProcess::NormalExit;
+                // (Android: a second process of the app, tests/qbtest_child.h; its output is printed when it has ended)
+                child.setProcessChannelMode(QProcess::MergedChannels);
+                child.start(qbtest::selfProgram(), qbtest::selfArgs({outDir}));
+                const bool ended = child.waitForFinished(240000) && child.exitStatus() == QProcess::NormalExit;
+                std::printf("%s", child.readAll().constData());
+                std::fflush(stdout);
                 check(ended && child.exitCode() == 0, QS("the part \"%1\", in a process of its own").arg(QString::fromLatin1(p.first)));
             }
     std::printf("%d failure(s)\n", failures);

@@ -197,35 +197,34 @@ static void clashing(const QString &W)
         l.sort();
         return l.join(QLatin1Char(' '));
     };
+    // (2027-01-02: the table follows after 30 ms, or when the window has painted itself the first time; on a tablet that took longer than the 60 ms of before)
+    const auto soon = [](const std::function<bool()> &f) {
+        QTest::qWait(60);
+        return until(f, 5000);
+    };
     check(all().contains(QS("Mara Holt!")) && m->openClashes() >= 1 && todo->isVisible(), QS("Mara is at the harbor from 10 to 12, and at the inn at 11: shown"), all());
     setDate(board, b.scenes[1], on(1, 0, 0, 12 * 60));
-    QTest::qWait(60);
-    check(!all().contains(QS("Mara")) && !todo->isVisible(), QS("At 12 she can be there: nothing to check"), all());
+    check(soon([&] { return !all().contains(QS("Mara")) && !todo->isVisible(); }), QS("At 12 she can be there: nothing to check"), all());
     setDate(board, b.scenes[0], on(1, 0, 0, -1, QS("evening")));
     setDate(board, b.scenes[1], on(1, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
-    check(all().isEmpty(), QS("Two scenes of the same evening, one told right after the other: one way through that evening"), all());
+    check(soon([&] { return all().isEmpty(); }), QS("Two scenes of the same evening, one told right after the other: one way through that evening"), all());
     setDate(board, b.scenes[3], on(9));
     setDate(board, b.scenes[5], on(1, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
-    check(all().contains(QS("Mara Holt?")), QS("The book comes back to that evening, and she is at the lighthouse: may be right, is shown more softly"), all());
+    check(soon([&] { return all().contains(QS("Mara Holt?")); }), QS("The book comes back to that evening, and she is at the lighthouse: may be right, is shown more softly"), all());
     setDate(board, b.scenes[3], When());
     setDate(board, b.scenes[5], When());
     setDate(board, b.scenes[1], on(2, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
-    check(all().isEmpty(), QS("On another evening: nothing"), all());
+    check(soon([&] { return all().isEmpty(); }), QS("On another evening: nothing"), all());
     setDate(board, b.scenes[0], on(1));
     setDate(board, b.scenes[1], on(1));
-    QTest::qWait(60);
-    check(all().isEmpty(), QS("Two scenes on one day without a time: nothing is said about them"), all());
+    check(soon([&] { return all().isEmpty(); }), QS("Two scenes on one day without a time: nothing is said about them"), all());
     // it is right
     setDate(board, b.scenes[0], on(1, 0, 0, 10 * 60), 2);
     setDate(board, b.scenes[1], on(1, 0, 0, 11 * 60));
-    QTest::qWait(60);
+    soon([&] { return m->openClashes() > 0; });
     const int open = m->openClashes();
     todo->click();
-    QTest::qWait(60);
-    check(g->scene() == b.scenes[1] || g->scene() == b.scenes[0], QS("\"1 to check\" goes to the scene"), g->titleLabel()->text());
+    check(soon([&] { return g->scene() == b.scenes[1] || g->scene() == b.scenes[0]; }), QS("\"1 to check\" goes to the scene"), g->titleLabel()->text());
     auto *words = g->findChild<QLabel *>(QS("timeClash0"));
     check(words && words->text().contains(QS("is also in \"")) && words->text().contains(QS("at the same time")), QS("... and says what it is"), words ? words->text() : QString());
     shot(s, QS("clash"));
@@ -233,8 +232,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("This Is Right"), QS("(the button)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    QTest::qWait(60);
-    check(m->openClashes() == open - 1 && all().contains(QS("(fine)")), QS("\"This Is Right\": not shown any more"), all());
+    check(soon([&] { return m->openClashes() == open - 1 && all().contains(QS("(fine)")); }), QS("\"This Is Right\": not shown any more"), all());
     check(board->flush(), QS("(written)"));
     d.w->closeProject();
     d.w->openProject(b.index);
@@ -251,8 +249,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("Check Again"), QS("(the button to look at it again)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    QTest::qWait(60);
-    check(m->openClashes() == open, QS("\"Check Again\" takes that back"));
+    check(soon([&] { return m->openClashes() == open; }), QS("\"Check Again\" takes that back"));
     d.w->closeProject();
     check(textsOf(b.folder) == before, QS("No text, no note of a document, and no binder entry changed"));
 }

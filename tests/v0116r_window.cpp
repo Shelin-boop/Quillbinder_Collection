@@ -70,6 +70,11 @@ QPointingDevice *screen()
     return d;
 }
 
+// A touch is the window's, as the system gives it. (Given to a part of a window, Qt's test asks which window is in front there: on a tablet, where every
+// window fills the screen, that was the wrong one.)
+QWindow *glass(QWidget *w) { return w->window()->windowHandle(); }
+QPoint onGlass(QWidget *w, const QPointF &p) { return w->mapTo(w->window(), p.toPoint()); }
+
 bool tablet(QWidget *w, QEvent::Type type, const QPointF &p, bool eraser = false, bool side = false)
 {
     Qt::MouseButtons buttons = type == QEvent::TabletRelease ? Qt::NoButton : Qt::LeftButton;
@@ -92,22 +97,22 @@ void stroke(QWidget *w, const QList<QPointF> &pts, bool eraser = false, bool sid
 void fingerWay(QWidget *w, const QList<QPointF> &pts, int wait = 4)
 {
     PenInput::instance().reset();
-    QTest::touchEvent(w, screen()).press(1, pts.first().toPoint(), w);
+    QTest::touchEvent(glass(w), screen()).press(1, onGlass(w, pts.first()), glass(w));
     for (const QPointF &p : pts) {
         QTest::qWait(wait);
-        QTest::touchEvent(w, screen()).move(1, p.toPoint(), w);
+        QTest::touchEvent(glass(w), screen()).move(1, onGlass(w, p), glass(w));
     }
-    QTest::touchEvent(w, screen()).release(1, pts.last().toPoint(), w);
+    QTest::touchEvent(glass(w), screen()).release(1, onGlass(w, pts.last()), glass(w));
     settle(20);
 }
 void twoFingers(QWidget *w, QPointF a, QPointF b, QPointF a2, QPointF b2)
 {
     PenInput::instance().reset();
-    QTest::touchEvent(w, screen()).press(1, a.toPoint(), w);
-    QTest::touchEvent(w, screen()).move(1, a.toPoint(), w).press(2, b.toPoint(), w);
+    QTest::touchEvent(glass(w), screen()).press(1, onGlass(w, a), glass(w));
+    QTest::touchEvent(glass(w), screen()).move(1, onGlass(w, a), glass(w)).press(2, onGlass(w, b), glass(w));
     for (int i = 1; i <= 8; ++i)
-        QTest::touchEvent(w, screen()).move(1, (a + (a2 - a) * i / 8).toPoint(), w).move(2, (b + (b2 - b) * i / 8).toPoint(), w);
-    QTest::touchEvent(w, screen()).release(1, a2.toPoint(), w).release(2, b2.toPoint(), w);
+        QTest::touchEvent(glass(w), screen()).move(1, onGlass(w, (a + (a2 - a) * i / 8)), glass(w)).move(2, onGlass(w, (b + (b2 - b) * i / 8)), glass(w));
+    QTest::touchEvent(glass(w), screen()).release(1, onGlass(w, a2), glass(w)).release(2, onGlass(w, b2), glass(w));
     settle(20);
 }
 QList<QPointF> way(QPointF a, QPointF b, int n = 10)
@@ -148,9 +153,9 @@ void tap(QWidget *w, Hand h, const QPointF &p)
     }
     case Hand::Finger:
         PenInput::instance().reset();
-        QTest::touchEvent(w, screen()).press(1, p.toPoint(), w);
+        QTest::touchEvent(glass(w), screen()).press(1, onGlass(w, p), glass(w));
         QTest::qWait(15);
-        QTest::touchEvent(w, screen()).release(1, p.toPoint(), w);
+        QTest::touchEvent(glass(w), screen()).release(1, onGlass(w, p), glass(w));
         break;
     }
     settle(30);
@@ -583,12 +588,12 @@ void windowChecks()
         const int had = marks->count();
         const QPointF right(on->width() - 60.0, on->height() / 2.0), left(60.0, on->height() / 2.0);
         const auto palm = [&] {
-            QTest::touchEvent(on, screen()).press(1, right.toPoint(), on);
+            QTest::touchEvent(glass(on), screen()).press(1, onGlass(on, right), glass(on));
             for (const QPointF &q : way(right, left)) {
                 QTest::qWait(4);
-                QTest::touchEvent(on, screen()).move(1, q.toPoint(), on);
+                QTest::touchEvent(glass(on), screen()).move(1, onGlass(on, q), glass(on));
             }
-            QTest::touchEvent(on, screen()).release(1, left.toPoint(), on);
+            QTest::touchEvent(glass(on), screen()).release(1, onGlass(on, left), glass(on));
             settle(20);
         };
         stroke(on, way({on->width() / 2.0, 6}, {on->width() / 2.0 + 4, 7})); // (at the edge of the sheet: no words there)

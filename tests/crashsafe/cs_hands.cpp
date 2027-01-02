@@ -1448,6 +1448,20 @@ private:
                 break;
             }
             control(d, kind, next);
+            // (2027-01-02, A-X01) What leads to the text brings the main window to the front, as it should: "Open" of a scene in the story's tables. The
+            // writer calls the window back from the menu; here it comes back by itself, or the next tap would go to the main window. Nothing else may
+            // put the main window before the one in use
+            if (d && d != m_w && d->isVisible() && !QApplication::activeModalWidget() && m_w->windowHandle()
+                && QGuiApplication::topLevelAt(d->geometry().center()) == m_w->windowHandle()) {
+                const QString by = QStringLiteral("%1 \"%2\"").arg(next.kind, next.name);
+                if (next.name == QLatin1String("Open") || next.kind == QLatin1String("row"))
+                    note(QStringLiteral("  %1: %2 goes to the text, the window is called back").arg(kind, by));
+                else
+                    fault(kind, QStringLiteral("after %1 the main window lies over it").arg(by));
+                d->raise();
+                d->activateWindow();
+                settle(300);
+            }
             // a window beside this one that does not hold the program (it may come a moment later): looked at and closed, or it would
             // lie over what comes next
             for (QWidget *top : QApplication::topLevelWidgets())
