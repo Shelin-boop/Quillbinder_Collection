@@ -1,0 +1,1660 @@
+PackageName: qtbase
+PackageVersion: 5af1a37e+HEAD
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledPcre2_Attribution_pcre2-sljit
+PackageDownloadLocation: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2
+PackageVersion: 10.49
+PackageLicenseConcluded: BSD-2-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledPcre2
+PackageDownloadLocation: https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2
+PackageVersion: 10.49
+PackageLicenseConcluded: LicenseRef-BSD-3-Clause-with-PCRE2-Binary-Like-Packages-Exception
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_unicode-character-database
+PackageDownloadLocation: https://www.unicode.org/ucd/
+PackageVersion: 36
+PackageLicenseConcluded: Unicode-3.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_unicode-cldr
+PackageDownloadLocation: https://cldr.unicode.org/
+PackageVersion: v48.2
+PackageLicenseConcluded: Unicode-3.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_tlexpected
+PackageDownloadLocation: https://github.com/TartanLlama/expected/blob/41d3e1f48d682992a2230b2a715bca38b848b269/include/tl/expected.hpp
+PackageVersion: 41d3e1f48d682992a2230b2a715bca38b848b269
+PackageLicenseConcluded: CC0-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_siphash
+PackageDownloadLocation: https://raw.githubusercontent.com/veorq/SipHash/adcbf09b1684a718f594faa650ffc56bacdb0777/siphash24.c
+PackageVersion: unknown
+PackageLicenseConcluded: CC0-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_blake2
+PackageDownloadLocation: https://github.com/BLAKE2/BLAKE2/tree/ed1974ea83433eba7b2d95c5dcd9ac33cb847913
+PackageVersion: ed1974ea83433eba7b2d95c5dcd9ac33cb847913
+PackageLicenseConcluded: CC0-1.0 OR Apache-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_md4
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: CC0-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_md5
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: CC0-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_sha1
+PackageDownloadLocation: http://www.dominik-reichl.de/projects/csha1/
+PackageVersion: unknown
+PackageLicenseConcluded: LicenseRef-SHA1-Public-Domain
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_sha3_endian
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.0.0
+PackageLicenseConcluded: BSD-2-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_sha3_keccak
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 3.2
+PackageLicenseConcluded: CC0-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_rfc6234
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_tinycbor
+PackageDownloadLocation: https://github.com/intel/tinycbor/archive/v7.1/tinycbor-7.1.tar.gz
+PackageVersion: 7.1
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_doubleconversion
+PackageDownloadLocation: https://github.com/google/double-conversion/releases/tag/v3.4.0
+PackageVersion: 3.4.0
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_easing
+PackageDownloadLocation: http://robertpenner.com/easing/
+PackageVersion: unknown
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_forkfd
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core_Attribution_tika-mimetypes
+PackageDownloadLocation: https://github.com/apache/tika/blob/c29724782854bb5a319f4a1940d0828a58ace3f9/tika-core/src/main/resources/org/apache/tika/mime/tika-mimetypes.xml
+PackageVersion: c29724782854bb5a319f4a1940d0828a58ace3f9
+PackageLicenseConcluded: Apache-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Core
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: BundledLibpng
+PackageDownloadLocation: https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz
+PackageVersion: 1.6.59
+PackageLicenseConcluded: Libpng AND libpng-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: PngPrivate
+PackageDownloadLocation: https://download.sourceforge.net/libpng/libpng-1.6.59.tar.xz
+PackageVersion: 1.6.59
+PackageLicenseConcluded: Libpng AND libpng-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledLibjpeg16bits
+PackageDownloadLocation: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.1.tar.gz
+PackageVersion: 3.2.1
+PackageLicenseConcluded: IJG AND BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledLibjpeg12bits
+PackageDownloadLocation: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.1.tar.gz
+PackageVersion: 3.2.1
+PackageLicenseConcluded: IJG AND BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledLibjpeg
+PackageDownloadLocation: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.1.tar.gz
+PackageVersion: 3.2.1
+PackageLicenseConcluded: IJG AND BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: JpegPrivate
+PackageDownloadLocation: https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.0/libjpeg-turbo-3.2.1.tar.gz
+PackageVersion: 3.2.1
+PackageLicenseConcluded: IJG AND BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledFreetype_Attribution_freetype-zlib
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: Zlib
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledFreetype_Attribution_freetype-bdf
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledFreetype_Attribution_freetype-pcf
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: MIT AND MIT-open-group
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledFreetype
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: 2.15.0
+PackageLicenseConcluded: FTL OR GPL-2.0-only
+PackageLicenseDeclared: NOASSERTION
+PackageName: FreetypePrivate_Attribution_freetype-zlib
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: Zlib
+PackageLicenseDeclared: NOASSERTION
+PackageName: FreetypePrivate_Attribution_freetype-bdf
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: FreetypePrivate_Attribution_freetype-pcf
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: unknown
+PackageLicenseConcluded: MIT AND MIT-open-group
+PackageLicenseDeclared: NOASSERTION
+PackageName: FreetypePrivate
+PackageDownloadLocation: https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz
+PackageVersion: 2.15.0
+PackageLicenseConcluded: FTL OR GPL-2.0-only
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledHarfbuzz
+PackageDownloadLocation: https://github.com/harfbuzz/harfbuzz/releases/tag/15.1.0
+PackageVersion: 15.1.0
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: HarfbuzzPrivate
+PackageDownloadLocation: https://github.com/harfbuzz/harfbuzz/releases/tag/15.1.0
+PackageVersion: 15.1.0
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Concurrent
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Sql
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Network_Attribution_psl-data
+PackageDownloadLocation: https://publicsuffix.org/list/public_suffix_list.dat
+PackageVersion: 2026-05-14_08-35-31_UTC
+PackageLicenseConcluded: MPL-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Network_Attribution_libpsl
+PackageDownloadLocation: https://github.com/rockdaboot/libpsl
+PackageVersion: 664f3dc85259ec65e30248a61fa1c45b7b0e4c3f
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Network
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Xml
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Gui_Attribution_rhi-miniengine-d3d12-mipmap
+PackageDownloadLocation: https://github.com/microsoft/DirectX-Graphics-Samples
+PackageVersion: 0aa79bad78992da0b6a8279ddb9002c1753cb849
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_opengl-headers
+PackageDownloadLocation: https://www.khronos.org/
+PackageVersion: Revision 27684
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_opengl-es2-headers
+PackageDownloadLocation: https://www.khronos.org/
+PackageVersion: Revision 27673
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_grayraster
+PackageDownloadLocation: http://www.freetype.org
+PackageVersion: unknown
+PackageLicenseConcluded: FTL OR GPL-2.0-only
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_smooth-scaling-algorithm
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: BSD-2-Clause AND Imlib2
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_xserverhelper
+PackageDownloadLocation: https://www.x.org/
+PackageVersion: unknown
+PackageLicenseConcluded: X11 AND HPND
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_aglfn
+PackageDownloadLocation: https://github.com/adobe-type-tools/agl-aglfn
+PackageVersion: 1.7
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_xsvg
+PackageDownloadLocation: https://cairographics.org/snapshots/xsvg-0.2.1.tar.gz
+PackageVersion: 0.2.1
+PackageLicenseConcluded: HPND-sell-variant
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_vulkanmemoryallocator
+PackageDownloadLocation: https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator
+PackageVersion: 3.3.0
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_emoji-segmenter
+PackageDownloadLocation: https://github.com/google/emoji-segmenter/releases/tag/0.4.0
+PackageVersion: 0.4.0
+PackageLicenseConcluded: Apache-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_webgradients
+PackageDownloadLocation: https://webgradients.com/
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_icc-srgb-color-profile
+PackageDownloadLocation: http://www.color.org/
+PackageVersion: unknown
+PackageLicenseConcluded: LicenseRef-ICC-License
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_md4c
+PackageDownloadLocation: https://github.com/mity/md4c/releases/tag/v0.6.0
+PackageVersion: 0.6.0
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui_Attribution_vulkan-xml-spec
+PackageDownloadLocation: https://www.khronos.org/
+PackageVersion: 1.4.308
+PackageLicenseConcluded: Apache-2.0 OR MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Gui
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: OpenGL
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Widgets
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: OpenGLWidgets
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: DeviceDiscoverySupportPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: FbSupportPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: InputSupportPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: TestInternalsPrivate_Attribution_cmake-runcmake-test-modules
+PackageDownloadLocation: https://cmake.org/
+PackageVersion: 3.31.5
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: TestInternalsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Test_Attribution_catch2
+PackageDownloadLocation: https://github.com/catchorg/Catch2
+PackageVersion: 2.13.10
+PackageLicenseConcluded: BSL-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Test_Attribution_cycle
+PackageDownloadLocation: http://fftw.org/
+PackageVersion: 3.3.11
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: Test_Attribution_linuxperf
+PackageDownloadLocation: https://www.kernel.org
+PackageVersion: 7.0
+PackageLicenseConcluded: GPL-2.0-only WITH Linux-syscall-note
+PackageLicenseDeclared: NOASSERTION
+PackageName: Test_Attribution_valgrind
+PackageDownloadLocation: http://valgrind.org/
+PackageVersion: 3.25.1
+PackageLicenseConcluded: BSD-4-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Test
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PrintSupport
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QSQLiteDriverPlugin_Attribution_sqlite
+PackageDownloadLocation: https://www.sqlite.org/2026/sqlite-amalgamation-3540100.zip
+PackageVersion: 3.54.1
+PackageLicenseConcluded: blessing
+PackageLicenseDeclared: NOASSERTION
+PackageName: QSQLiteDriverPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QAndroidIntegrationPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QMinimalIntegrationPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QOffscreenIntegrationPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QICOPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QJpegPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QGifPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QAndroidStylePlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QAndroidNetworkInformationPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QTlsBackendOpenSSLPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QTlsBackendCertOnlyPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: GlobalConfig
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: GlobalConfigPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Platform_Attribution_extra-cmake-modules
+PackageDownloadLocation: https://api.kde.org/ecm/
+PackageVersion: 5.84.0
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Platform_Attribution_kwin
+PackageDownloadLocation: https://www.kde.org/
+PackageVersion: 5.13.4
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Platform
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformCommonInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformModuleInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformPluginInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformAppInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformToolInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PlatformExampleInternal
+PackageDownloadLocation: git://code.qt.io/qt/qtbase.git@5af1a37e31a869cd6eb8a73d82e2c71a450e6634
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: WrapZLIB
+PackageDownloadLocation: https://github.com/madler/zlib
+PackageVersion: 1.3.2.1
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: WrapRt
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: WrapAtomic
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: EGL
+PackageDownloadLocation: https://www.khronos.org/egl/
+PackageVersion: 1.5
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: GLESv2
+PackageDownloadLocation: NOASSERTION
+PackageVersion: unknown
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtdeclarative
+PackageVersion: c0200bd5+HEAD
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: QmlToolingSettingsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlTypeRegistrarPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlIntegration
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Qml_Attribution_masm
+PackageDownloadLocation: https://trac.webkit.org/wiki/JavaScriptCore
+PackageVersion: unknown
+PackageLicenseConcluded: BSD-2-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Qml
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlPreviewPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlModels
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: modelsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlCore
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtqmlcoreplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlNetwork
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlNetworkplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlWorkerScript
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: workerscriptplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlMeta
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlLocalStorage
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmllocalstorageplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlXmlListModel
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlxmllistmodelplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: quickwindow
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Quick
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquick2plugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickLayouts_Attribution_yoga
+PackageDownloadLocation: https://github.com/facebook/yoga/tree/v2.0.1
+PackageVersion: 2.0.1
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: QuickLayouts
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qquicklayoutsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickParticles
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: particlesplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickEffects
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: effectsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickShapesDesignHelpers
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickshapesdesignhelpersplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickShapes
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlshapesplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickVectorImageGeneratorPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickVectorImage
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qquickvectorimageplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickVectorImageHelpers
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qquickvectorimagehelpersplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickWidgets
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickTemplates2
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquicktemplates2plugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Impl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2implplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2BasicStyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2basicstyleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Basic
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2basicstyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2FusionStyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2fusionstyleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Fusion
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2fusionstyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2ImagineStyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2imaginestyleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Imagine
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2imaginestyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2MaterialStyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2materialstyleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Material_Attribution_shadow_angular_material
+PackageDownloadLocation: https://angularjs.org/
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: QuickControls2Material
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2materialstyleplugin_Attribution_shadow_angular_material
+PackageDownloadLocation: https://angularjs.org/
+PackageVersion: unknown
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtquickcontrols2materialstyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2UniversalStyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2universalstyleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Universal
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2universalstyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2FluentWinUI3StyleImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2fluentwinui3styleimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2FluentWinUI3
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2fluentwinui3styleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2Native
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2nativestyleplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickControls2
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickcontrols2plugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsSynchronizer
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsSynchronizerplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsSettings
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlsettingsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsQmlModels
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: labsmodelsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsFolderListModel
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlfolderlistmodelplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsAnimation
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: labsanimationplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsPlatform
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsPlatformplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsWavefrontMesh
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qmlwavefrontmeshplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsStyleKitImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsStyleKitImplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsStyleKit
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsStyleKitplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: LabsSharedImage
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: sharedimageplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickDialogs2Utils
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickDialogs2QuickImpl
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickdialogs2quickimplplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickDialogs2
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: qtquickdialogsplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlCompiler
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlDomPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlLintPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmltcPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlFormatPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PacketProtocolPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlNativeDebugConnectorFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QDebugMessageServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlProfilerServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlDebuggerServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlNativeDebugServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlDebugServerFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QTcpServerConnectionFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QLocalClientConnectionFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlInspectorServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQuickEventReplayServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQuickProfilerAdapterFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QQmlPreviewServiceFactoryPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: quicktooling
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlDebugPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickTest
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickTestplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QuickTestUtilsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageName: QuickControlsTestUtilsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageName: QuickControlsTestUtilsPrivateplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlDesignSupport
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlDesignSupportplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdeclarative.git@c0200bd58c47fbd757481c35349302f49a8a09fc
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtdoc
+PackageVersion: 6.12.1
+PackageDownloadLocation: git://code.qt.io/qt/qtdoc.git
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: QmlAssetDownloaderPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtdoc.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QmlAssetDownloaderPrivateplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtdoc.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtimageformats
+PackageVersion: 6.12.1
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: QTgaPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QWbmpPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QTiffPlugin_Attribution_libtiff
+PackageDownloadLocation: https://download.osgeo.org/libtiff/tiff-4.7.2.tar.gz
+PackageVersion: 4.7.2
+PackageLicenseConcluded: libtiff
+PackageLicenseDeclared: NOASSERTION
+PackageName: QTiffPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QWebpPlugin_Attribution_libwebp
+PackageDownloadLocation: https://storage.googleapis.com/downloads.webmproject.org/releases/webp/libwebp-1.6.0.tar.gz
+PackageVersion: 1.6.0
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: QWebpPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QICNSPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtimageformats.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: WrapZLIB
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.3.2.1
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtmultimedia
+PackageVersion: 6.12.1
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledTLSF_Attribution_tlsf
+PackageDownloadLocation: https://github.com/mattconte/tlsf.git
+PackageVersion: v3.1
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledTLSF
+PackageDownloadLocation: https://github.com/mattconte/tlsf.git
+PackageVersion: v3.1
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: Multimedia_Attribution_dr_libs
+PackageDownloadLocation: https://github.com/mackron/dr_libs/releases/tag/wav-0.14.6
+PackageVersion: 0.14.6
+PackageLicenseConcluded: Unlicense OR MIT-0
+PackageLicenseDeclared: NOASSERTION
+PackageName: Multimedia
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: BundledResonanceAudio_Attribution_pffft
+PackageDownloadLocation: https://bitbucket.org/jpommier/pffft/get/02fe7715a5bf.zip
+PackageVersion: 02fe7715a5bf8bfd914681c53429600f94e0f536
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledResonanceAudio_Attribution_eigen
+PackageDownloadLocation: https://gitlab.com/libeigen/eigen/-/archive/5.0.1/eigen-5.0.1.tar.bz2
+PackageVersion: 5.0.1
+PackageLicenseConcluded: MPL-2.0 AND BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: BundledResonanceAudio
+PackageDownloadLocation: https://github.com/resonance-audio/resonance-audio/tree/e225aedb5ec76ca6a0fe7079c0b84dbcbb490553
+PackageVersion: e225aedb5ec76ca6a0fe7079c0b84dbcbb490553
+PackageLicenseConcluded: Apache-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: SpatialAudio
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: MultimediaQuick
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: quickmultimediaplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Quick3DSpatialAudio
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: quick3dspatialaudioplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: MultimediaWidgets
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: FFmpegMediaPluginImplPrivate_Attribution_signalsmith-stretch
+PackageDownloadLocation: https://github.com/Signalsmith-Audio/signalsmith-stretch/archive/refs/tags/1.1.0.zip
+PackageVersion: 1.1.0
+PackageLicenseConcluded: MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: FFmpegMediaPluginImplPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QFFmpegMediaPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QAndroidMediaPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: MultimediaTestLibPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qtmultimedia.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: EGL
+PackageDownloadLocation: https://www.khronos.org/egl/
+PackageVersion: 1.5
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: FFmpeg__avformat_Attribution_ffmpeg-libjpeg
+PackageDownloadLocation: https://libjpeg.sourceforge.net/
+PackageVersion: unknown
+PackageLicenseConcluded: IJG
+PackageLicenseDeclared: NOASSERTION
+PackageName: FFmpeg__avformat_Attribution_ffmpeg-zlib
+PackageDownloadLocation: https://www.zlib.net/
+PackageVersion: unknown
+PackageLicenseConcluded: Zlib
+PackageLicenseDeclared: NOASSERTION
+PackageName: FFmpeg__avformat_Attribution_ffmpeg-boost
+PackageDownloadLocation: https://www.boost.org/
+PackageVersion: unknown
+PackageLicenseConcluded: BSL-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: FFmpeg
+PackageDownloadLocation: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.gz
+PackageVersion: 9.0.2
+PackageLicenseConcluded: LGPL-2.1-or-later AND BSD-3-Clause AND BSD-2-Clause AND BSD-Source-Code AND ISC AND MIT AND MPL-2.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtpdf
+PackageVersion: 9a169a5+HEAD
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: QPdfPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageVersion: 6.12.0
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Pdf
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageVersion: 6.12.0
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PdfWidgets
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageVersion: 6.12.0
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PdfQuick
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageVersion: 6.12.0
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: PdfQuickplugin
+PackageDownloadLocation: git://code.qt.io/qt/qtpdf.git@9a169a5eeded781fd7690fd4edd330be0302efaa
+PackageVersion: 6.12.0
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 3.30.5
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 18.0.3
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 18.0.3
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qtsvg
+PackageVersion: ce2d978+HEAD
+PackageDownloadLocation: git://code.qt.io/qt/qtsvg.git@ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Svg
+PackageDownloadLocation: git://code.qt.io/qt/qtsvg.git@ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QSvgIconPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtsvg.git@ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QSvgPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qtsvg.git@ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: SvgWidgets
+PackageDownloadLocation: git://code.qt.io/qt/qtsvg.git@ce2d9787bf7c6e4d9ab79b33b99ebbcfec7aef00
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: WrapZLIB
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.3.2.1
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qttools
+PackageVersion: 2bcebd4+HEAD
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: UiPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: UiTools
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Tools
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: linguist
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: Linguist
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: Designer
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: DesignerComponentsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: designer
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: QQuickWidgetPlugin
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: pixeltool
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: Help
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: assistant_Attribution_litehtml-gumbo
+PackageDownloadLocation: https://github.com/google/gumbo-parser
+PackageVersion: 0.10.1
+PackageLicenseConcluded: Apache-2.0 AND MIT
+PackageLicenseDeclared: NOASSERTION
+PackageName: assistant_Attribution_litehtml
+PackageDownloadLocation: https://github.com/litehtml/litehtml
+PackageVersion: 0.10
+PackageLicenseConcluded: BSD-3-Clause
+PackageLicenseDeclared: NOASSERTION
+PackageName: assistant
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: qdistancefieldgenerator
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: kmap2qmap
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR GPL-3.0-only WITH Qt-GPL-exception-1.0
+PackageName: QDocCatchPrivate
+PackageDownloadLocation: https://github.com/catchorg/Catch2
+PackageVersion: 2.13.10
+PackageLicenseConcluded: BSL-1.0
+PackageLicenseDeclared: NOASSERTION
+PackageName: QDocCatchConversionsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: QDocCatchGeneratorsPrivate
+PackageDownloadLocation: git://code.qt.io/qt/qttools.git@2bcebd46216b38bf66775a5d42b7f72c6501e686
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: qttranslations
+PackageVersion: 6.12.1
+PackageDownloadLocation: git://code.qt.io/qt/qttranslations.git
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Translations
+PackageDownloadLocation: git://code.qt.io/qt/qttranslations.git
+PackageVersion: 6.12.1
+PackageLicenseConcluded: LicenseRef-Qt-Commercial OR BSD-3-Clause
+PackageLicenseDeclared: LicenseRef-Qt-Commercial OR BSD-3-Clause
+PackageName: CMake
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 4.3.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: CMake generator Ninja
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 1.10.2
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Compiler Clang
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION
+PackageName: Linker LLD
+PackageDownloadLocation: NOASSERTION
+PackageVersion: 21.0.0
+PackageLicenseConcluded: NOASSERTION
+PackageLicenseDeclared: NOASSERTION

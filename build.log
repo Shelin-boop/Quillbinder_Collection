@@ -1,0 +1,729 @@
+[0/2] Re-checking globbed directories...
+[1/488] Automatic MOC for target qb_qtkeychain
+[2/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BitMatrix.cpp.o
+[3/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BarcodeFormat.cpp.o
+[4/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BitMatrixIO.cpp.o
+[5/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/CharacterSet.cpp.o
+[6/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/Barcode.cpp.o
+[7/488] Building CXX object src/third_party/qtkeychain/CMakeFiles/qb_qtkeychain.dir/qb_qtkeychain_autogen/mocs_compilation.cpp.o
+[8/488] Building CXX object src/third_party/qtkeychain/CMakeFiles/qb_qtkeychain.dir/qtkeychain/keychain_android.cpp.o
+[9/488] Building CXX object src/third_party/qtkeychain/CMakeFiles/qb_qtkeychain.dir/qtkeychain/androidkeystore.cpp.o
+[10/488] Building CXX object src/third_party/qtkeychain/CMakeFiles/qb_qtkeychain.dir/qtkeychain/keychain.cpp.o
+[11/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ECI.cpp.o
+[12/488] Building CXX object src/third_party/qtkeychain/CMakeFiles/qb_qtkeychain.dir/qtkeychain/plaintextstore.cpp.o
+[13/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/CreateBarcode.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/third_party/zxing-cpp/core/src/CreateBarcode.cpp:439:16: warning: 'MultiFormatWriter' is deprecated: use CreateBarcode() [-Wdeprecated-declarations]
+  439 |         auto writer = MultiFormatWriter(opts.format()).setMargin(0);
+      |                       ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/third_party/zxing-cpp/core/src/MultiFormatWriter.h:26:4: note: 'MultiFormatWriter' has been explicitly marked deprecated here
+   26 |         [[deprecated("use CreateBarcode()")]] explicit MultiFormatWriter(BarcodeFormat format) : _format(format) {}
+      |           ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/third_party/zxing-cpp/core/src/CreateBarcode.cpp:459:16: warning: 'MultiFormatWriter' is deprecated: use CreateBarcode() [-Wdeprecated-declarations]
+  459 |         auto writer = MultiFormatWriter(opts.format()).setMargin(0);
+      |                       ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/third_party/zxing-cpp/core/src/MultiFormatWriter.h:26:4: note: 'MultiFormatWriter' has been explicitly marked deprecated here
+   26 |         [[deprecated("use CreateBarcode()")]] explicit MultiFormatWriter(BarcodeFormat format) : _format(format) {}
+      |           ^
+2 warnings generated.
+[14/488] Linking CXX static library src/third_party/qtkeychain/libqb_qtkeychain.a
+[15/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/Content.cpp.o
+[16/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/Error.cpp.o
+[17/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/GTIN.cpp.o
+[18/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/JSON.cpp.o
+[19/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ReedSolomon.cpp.o
+[20/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/WriteBarcode.cpp.o
+[21/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ReadBarcode.cpp.o
+[22/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/Utf.cpp.o
+[23/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ZXingCpp.cpp.o
+[24/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BitArray.cpp.o
+[25/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BinaryBitmap.cpp.o
+[26/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/HRI.cpp.o
+[27/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/BitSource.cpp.o
+[28/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ConcentricFinder.cpp.o
+[29/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/GridSampler.cpp.o
+[30/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/LocalGrid.cpp.o
+[31/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/GlobalHistogramBinarizer.cpp.o
+[32/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/HybridBinarizer.cpp.o
+[33/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/ResultPoint.cpp.o
+[34/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/PerspectiveTransform.cpp.o
+[35/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/MultiFormatReader.cpp.o
+[36/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/TextDecoder.cpp.o
+[37/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/WhiteRectDetector.cpp.o
+[38/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/MultiFormatWriter.cpp.o
+[39/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRCodecMode.cpp.o
+[40/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRErrorCorrectionLevel.cpp.o
+[41/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/TextEncoder.cpp.o
+[42/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRVersion.cpp.o
+[43/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRBitMatrixParser.cpp.o
+[44/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRDecoder.cpp.o
+[45/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRDataBlock.cpp.o
+[46/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRFormatInformation.cpp.o
+[47/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRDetector.cpp.o
+[48/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRReader.cpp.o
+[49/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QREncoder.cpp.o
+[50/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRMaskUtil.cpp.o
+[51/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRMatrixUtil.cpp.o
+[52/488] Building CXX object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/qrcode/QRWriter.cpp.o
+[53/488] Building C object src/third_party/zxing-cpp/core/CMakeFiles/ZXing.dir/src/libzueci/zueci.c.o
+[54/488] Linking CXX static library src/third_party/zxing-cpp/core/libZXing.a
+[55/488] Automatic MOC for target qb-text-statistics
+[56/488] Automatic MOC for target qb-name-generator
+[57/488] Automatic MOC for target qb-scratch-pad
+[58/488] Automatic MOC for target qb-sticky-notes
+[59/488] Automatic MOC for target markdown-exporter
+[60/488] Building CXX object CMakeFiles/qbcore_resources_1.dir/build-android-arm64-v8a/.qt/rcc/qrc_qb_crypto_words_init.cpp.o
+[61/488] Automatic MOC for target qb-import-word97
+[62/488] Automatic MOC for target qb-transcription-model
+[63/488] Building CXX object plugins/markdown-exporter/CMakeFiles/markdown-exporter.dir/markdown-exporter_autogen/mocs_compilation.cpp.o
+[64/488] Automatic MOC for target qb-import-web
+[65/488] Automatic MOC for target qb-story-arc
+[66/488] Building CXX object plugins/tools/name-generator/CMakeFiles/qb-name-generator.dir/qb-name-generator_autogen/mocs_compilation.cpp.o
+[67/488] Building CXX object plugins/markdown-exporter/CMakeFiles/markdown-exporter.dir/MarkdownExporter.cpp.o
+[68/488] Building CXX object plugins/tools/name-generator/CMakeFiles/qb-name-generator.dir/NameGenerator.cpp.o
+[69/488] Building CXX object plugins/tools/name-generator/CMakeFiles/qb-name-generator.dir/NameLists.cpp.o
+[70/488] Building CXX object plugins/tools/scratch-pad/CMakeFiles/qb-scratch-pad.dir/qb-scratch-pad_autogen/mocs_compilation.cpp.o
+[71/488] Building CXX object plugins/tools/scratch-pad/CMakeFiles/qb-scratch-pad.dir/ScreenGrab.cpp.o
+[72/488] Building CXX object plugins/tools/scratch-pad/CMakeFiles/qb-scratch-pad.dir/ScratchPad.cpp.o
+[73/488] Building CXX object plugins/tools/text-statistics/CMakeFiles/qb-text-statistics.dir/qb-text-statistics_autogen/mocs_compilation.cpp.o
+[74/488] Building CXX object plugins/tools/text-statistics/CMakeFiles/qb-text-statistics.dir/TextStatistics.cpp.o
+[75/488] Building CXX object plugins/tools/sticky-notes/CMakeFiles/qb-sticky-notes.dir/qb-sticky-notes_autogen/mocs_compilation.cpp.o
+[76/488] Building CXX object plugins/tools/text-statistics/CMakeFiles/qb-text-statistics.dir/TextAnalysis.cpp.o
+[77/488] Building CXX object plugins/tools/sticky-notes/CMakeFiles/qb-sticky-notes.dir/NoteModel.cpp.o
+[78/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/StoryArcTool.cpp.o
+[79/488] Building CXX object plugins/tools/sticky-notes/CMakeFiles/qb-sticky-notes.dir/StickyNotes.cpp.o
+[80/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/qb-story-arc_autogen/mocs_compilation.cpp.o
+[81/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/ArcWindow.cpp.o
+[82/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/ArcPlot.cpp.o
+[83/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/Analysis.cpp.o
+[84/488] Building CXX object plugins/tools/story-arc/CMakeFiles/qb-story-arc.dir/ArcData.cpp.o
+[85/488] Building CXX object plugins/tools/transcription-model/CMakeFiles/qb-transcription-model.dir/qb-transcription-model_autogen/mocs_compilation.cpp.o
+[86/488] Building CXX object plugins/tools/transcription-model/CMakeFiles/qb-transcription-model.dir/TranscriptionModel.cpp.o
+[87/488] Building CXX object plugins/importers/CMakeFiles/qb-import-word97.dir/word97/Cfb.cpp.o
+[88/488] Building CXX object plugins/importers/CMakeFiles/qb-import-word97.dir/qb-import-word97_autogen/mocs_compilation.cpp.o
+[89/488] Building CXX object plugins/importers/CMakeFiles/qb-import-word97.dir/word97/Word97Importer.cpp.o
+[90/488] Building CXX object plugins/importers/CMakeFiles/qb-import-word97.dir/word97/WordReader.cpp.o
+[91/488] Linking CXX shared module apk-plugins/libmarkdown-exporter.so
+[92/488] Building CXX object plugins/importers/CMakeFiles/qb-import-web.dir/qb-import-web_autogen/mocs_compilation.cpp.o
+[93/488] Linking CXX shared module apk-plugins/libqb-name-generator.so
+[94/488] Linking CXX shared module apk-plugins/libqb-scratch-pad.so
+[95/488] Linking CXX shared module apk-plugins/libqb-text-statistics.so
+[96/488] Linking CXX shared module apk-plugins/libqb-sticky-notes.so
+[97/488] Linking CXX shared module apk-plugins/libqb-story-arc.so
+[98/488] Linking CXX shared module apk-plugins/libqb-transcription-model.so
+[99/488] Linking CXX shared module apk-plugins/libqb-import-word97.so
+[100/488] Building CXX object plugins/importers/CMakeFiles/qb-import-web.dir/web/Html.cpp.o
+[101/488] Building CXX object plugins/importers/CMakeFiles/qb-import-web.dir/web/WebImporter.cpp.o
+[102/488] Building CXX object plugins/importers/CMakeFiles/qb-import-web.dir/web/Article.cpp.o
+[103/488] Linking CXX shared module apk-plugins/libqb-import-web.so
+[104/488] Automatic MOC for target qbcore
+[105/488] Running rcc for resource qb_crypto_words
+[106/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/CompileFormat.cpp.o
+[107/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/Compiler.cpp.o
+[108/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/Look.cpp.o
+[109/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/DocxWriter.cpp.o
+[110/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/EpubExporter.cpp.o
+[111/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/Progress.cpp.o
+[112/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/PluginManager.cpp.o
+[113/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/PdfExporter.cpp.o
+[114/488] Building CXX object CMakeFiles/qbcore.dir/src/compile/ScriptExporters.cpp.o
+[115/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Addons.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/Addons.cpp:972:9: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  972 |         QFile(partMarkFile(id)).open(QIODevice::WriteOnly);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/Addons.cpp:1009:13: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+ 1009 |             QFile(partMarkFile(pm.id)).open(QIODevice::WriteOnly);
+      |             ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/Addons.cpp:1026:21: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+ 1026 |                     QFile(partMarkFile(pm.id)).open(QIODevice::WriteOnly);
+      |                     ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ ~~~~~~~~~~~~~~~~~~~~
+3 warnings generated.
+[116/488] Building CXX object CMakeFiles/qbcore.dir/src/core/AiCatalog.cpp.o
+[117/488] Building CXX object CMakeFiles/qbcore.dir/src/core/AiModelInfo.cpp.o
+[118/488] Building CXX object CMakeFiles/qbcore.dir/src/core/AiEngine.cpp.o
+[119/488] Building CXX object CMakeFiles/qbcore.dir/src/core/AsrCheck.cpp.o
+[120/488] Building CXX object CMakeFiles/qbcore.dir/src/core/BackupFonts.cpp.o
+[121/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Backup.cpp.o
+[122/488] Building CXX object CMakeFiles/qbcore.dir/src/core/CrashGuardAndroid.cpp.o
+[123/488] Building CXX object CMakeFiles/qbcore.dir/src/core/CrashGuardCommon.cpp.o
+[124/488] Building CXX object CMakeFiles/qbcore.dir/src/core/FailureKind.cpp.o
+[125/488] Building CXX object CMakeFiles/qbcore.dir/src/core/DecryptCopy.cpp.o
+[126/488] Building CXX object CMakeFiles/qbcore.dir/src/core/FontFile.cpp.o
+[127/488] Building CXX object CMakeFiles/qbcore.dir/src/core/DocumentStore.cpp.o
+[128/488] Building CXX object CMakeFiles/qbcore.dir/src/core/FontUse.cpp.o
+[129/488] Building CXX object CMakeFiles/qbcore.dir/src/core/IconCatalog.cpp.o
+[130/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ItemIcons.cpp.o
+[131/488] Building CXX object CMakeFiles/qbcore.dir/src/core/KeepAlive.cpp.o
+[132/488] Building CXX object CMakeFiles/qbcore.dir/src/core/KeepAliveAndroid.cpp.o
+[133/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Launcher.cpp.o
+[134/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ModelMemory.cpp.o
+[135/488] Building CXX object CMakeFiles/qbcore.dir/src/core/MindMap.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/MindMap.cpp:1290:12: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+ 1290 |     if (!d.setContent(xml, &msg, &line)) {
+      |            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+1 warning generated.
+[136/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Objects.cpp.o
+[137/488] Building CXX object CMakeFiles/qbcore.dir/src/core/OldVersion.cpp.o
+[138/488] Building CXX object CMakeFiles/qbcore.dir/src/core/OldPassages.cpp.o
+[139/488] Building CXX object CMakeFiles/qbcore.dir/src/core/OtherApps.cpp.o
+[140/488] Building CXX object CMakeFiles/qbcore.dir/src/core/PageSetup.cpp.o
+[141/488] Building CXX object CMakeFiles/qbcore.dir/src/core/PathSafety.cpp.o
+[142/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Platform.cpp.o
+[143/488] Building CXX object CMakeFiles/qbcore.dir/src/core/BinderModel.cpp.o
+[144/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Power.cpp.o
+[145/488] Building CXX object CMakeFiles/qbcore.dir/src/core/PrintSettings.cpp.o
+[146/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Project.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/Project.cpp:2631:14: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+ 2631 |     if (!dom.setContent(m_loadedIndex, &msg, &line, &col)) {
+      |              ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/Project.cpp:2956:14: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+ 2956 |     if (!dom.setContent(indexXml, &msg) || dom.documentElement().tagName() != QLatin1String("QuillbinderProject")) {
+      |              ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+2 warnings generated.
+[147/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ProjectCheck.cpp.o
+[148/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ProjectCleanup.cpp.o
+[149/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ProjectPapers.cpp.o
+[150/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ProjectTemplates.cpp.o
+[151/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Pronunciation.cpp.o
+[152/488] Building CXX object CMakeFiles/qbcore.dir/qbcore_autogen/mocs_compilation.cpp.o
+[153/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ReadAloudAudio.cpp.o
+[154/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ReadAloud.cpp.o
+[155/488] Building CXX object CMakeFiles/qbcore.dir/src/core/ReadAloudPresets.cpp.o
+[156/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Replace.cpp.o
+[157/488] Building CXX object CMakeFiles/qbcore.dir/src/core/RevisionMarks.cpp.o
+[158/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SaveBatch.cpp.o
+[159/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Search.cpp.o
+[160/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SeriesPlaces.cpp.o
+[161/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SettingsFile.cpp.o
+[162/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Series.cpp.o
+[163/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SettingsLayer.cpp.o
+[164/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Signing.cpp.o
+[165/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Snapshots.cpp.o
+[166/488] Building CXX object CMakeFiles/qbcore.dir/src/core/StoryCalendar.cpp.o
+[167/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SyncSafety.cpp.o
+[168/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SystemMemory.cpp.o
+[169/488] Building CXX object CMakeFiles/qbcore.dir/src/core/TestPreload.cpp.o
+[170/488] Building CXX object CMakeFiles/qbcore.dir/src/core/SystemMemoryAndroid.cpp.o
+[171/488] Building CXX object CMakeFiles/qbcore.dir/src/core/NameFinder.cpp.o
+[172/488] Building CXX object CMakeFiles/qbcore.dir/src/core/UpdateCheck.cpp.o
+[173/488] Building CXX object CMakeFiles/qbcore.dir/src/core/VoiceEngine.cpp.o
+[174/488] Building CXX object CMakeFiles/qbcore.dir/src/core/WanEngine.cpp.o
+[175/488] Building CXX object CMakeFiles/qbcore.dir/src/core/WebArchive.cpp.o
+[176/488] Building CXX object CMakeFiles/qbcore.dir/src/core/WorkMarks.cpp.o
+[177/488] Building CXX object CMakeFiles/qbcore.dir/src/core/Zip.cpp.o
+[178/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Authority.cpp.o
+[179/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Blobs.cpp.o
+[180/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Capture.cpp.o
+[181/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ChangeUnits.cpp.o
+[182/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Clock.cpp.o
+[183/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/CoOp.cpp.o
+[184/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Drafts.cpp.o
+[185/488] Building CXX object CMakeFiles/qbcore.dir/src/core/OutlineProject.cpp.o
+[186/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Election.cpp.o
+[187/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Gate.cpp.o
+[188/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Handover.cpp.o
+[189/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/HandToServer.cpp.o
+[190/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ClientSettle.cpp.o
+[191/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/IndexDiff.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/collab/IndexDiff.cpp:120:14: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+  120 |     if (!dom.setContent(bytes, &msg) || dom.documentElement().tagName() != QLatin1String("QuillbinderProject")) {
+      |              ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+1 warning generated.
+[192/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/JoinCode.cpp.o
+[193/488] Building CXX object CMakeFiles/qbcore.dir/src/core/StoryBoard.cpp.o
+[194/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/KnownFiles.cpp.o
+[195/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/LocalLink.cpp.o
+[196/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Locks.cpp.o
+[197/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ClientSession.cpp.o
+[198/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Manifest.cpp.o
+[199/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Membership.cpp.o
+[200/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/OpApply.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/collab/OpApply.cpp:23:12: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+   23 |     if (!d.setContent(xml, &msg)) {
+      |            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:403:5: note: 'setContent' has been explicitly marked deprecated here
+  403 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/collab/OpApply.cpp:258:16: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+  258 |     if (!t.dom.setContent(*index, &msg) || t.dom.documentElement().tagName() != QLatin1String("QuillbinderProject")) {
+      |                ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+2 warnings generated.
+[201/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/HostBackup.cpp.o
+[202/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Outbox.cpp.o
+[203/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/PathClass.cpp.o
+[204/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Meeting.cpp.o
+[205/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ProjectHostBackend.cpp.o
+[206/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/KeyAccess.cpp.o
+[207/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Registry.cpp.o
+[208/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/PutOnServer.cpp.o
+[209/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ScopedLink.cpp.o
+[210/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ServerKeys.cpp.o
+[211/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ServerLocks.cpp.o
+[212/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Questions.cpp.o
+[213/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/HostSession.cpp.o
+[214/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ServiceClient.cpp.o
+[215/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/TakeIn.cpp.o
+[216/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Reseal.cpp.o
+[217/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Versions.cpp.o
+[218/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/WanNode.cpp.o
+[219/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/ByteStream.cpp.o
+[220/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/DeviceIdentity.cpp.o
+[221/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/Discovery.cpp.o
+[222/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/Frames.cpp.o
+[223/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Reconcile.cpp.o
+[224/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/IrohLink.cpp.o
+[225/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/Mdns.cpp.o
+[226/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/MemLink.cpp.o
+[227/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/MulticastLock.cpp.o
+[228/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/MulticastLockAndroid.cpp.o
+[229/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/Pairing.cpp.o
+[230/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/ServiceVault.cpp.o
+[231/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/PeerStore.cpp.o
+[232/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/net/TlsLink.cpp.o
+[233/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/proto/Messages.cpp.o
+[234/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/KeyFolder.cpp.o
+[235/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/KeyStore.cpp.o
+[236/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/OpenPgp.cpp.o
+[237/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/Passphrase.cpp.o
+[238/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/ProjectSwitches.cpp.o
+[239/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/ProjectKeys.cpp.o
+[240/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/ProjectCrypto.cpp.o
+[241/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/Veil.cpp.o
+[242/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/Vault.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/core/crypto/Vault.cpp:388:5: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  388 |     f.open(QIODevice::ReadOnly); // (one that cannot be read is told when it is needed)
+      |     ^~~~~~ ~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[243/488] Building CXX object CMakeFiles/qbcore.dir/src/core/crypto/Wallet.cpp.o
+[244/488] Building CXX object CMakeFiles/qbcore.dir/src/core/translation/ServerLink.cpp.o
+[245/488] Building CXX object CMakeFiles/qbcore.dir/src/import/CompareFiles.cpp.o
+[246/488] Building CXX object CMakeFiles/qbcore.dir/src/import/Compare.cpp.o
+[247/488] Building CXX object CMakeFiles/qbcore.dir/src/import/FileImporter.cpp.o
+[248/488] Building CXX object CMakeFiles/qbcore.dir/src/import/ImportedContent.cpp.o
+[249/488] Building CXX object CMakeFiles/qbcore.dir/src/import/MiniXml.cpp.o
+[250/488] Building CXX object CMakeFiles/qbcore.dir/src/text/AutoCorrect.cpp.o
+[251/488] Building CXX object CMakeFiles/qbcore.dir/src/import/ScrivenerImporter.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/import/ScrivenerImporter.cpp:73:12: warning: 'setOffsetFromUtc' is deprecated: Use setTimeZone() instead [-Wdeprecated-declarations]
+   73 |         dt.setOffsetFromUtc(secs);
+      |            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qdatetime.h:439:5: note: 'setOffsetFromUtc' has been explicitly marked deprecated here
+  439 |     QT_DEPRECATED_VERSION_X_6_9("Use setTimeZone() instead")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:220:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_9'
+  220 | # define QT_DEPRECATED_VERSION_X_6_9(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/import/ScrivenerImporter.cpp:731:14: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+  731 |     if (!dom.setContent(&f, &msg, &line)) {
+      |              ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:405:5: note: 'setContent' has been explicitly marked deprecated here
+  405 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+2 warnings generated.
+[252/488] Building CXX object CMakeFiles/qbcore.dir/src/import/ScrivenerFormat.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/import/ScrivenerFormat.cpp:1545:16: warning: 'setOffsetFromUtc' is deprecated: Use setTimeZone() instead [-Wdeprecated-declarations]
+ 1545 |             dt.setOffsetFromUtc(sign * (off.mid(1, 2).toInt() * 3600 + off.mid(3, 2).toInt() * 60));
+      |                ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qdatetime.h:439:5: note: 'setOffsetFromUtc' has been explicitly marked deprecated here
+  439 |     QT_DEPRECATED_VERSION_X_6_9("Use setTimeZone() instead")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:220:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_9'
+  220 | # define QT_DEPRECATED_VERSION_X_6_9(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/import/ScrivenerFormat.cpp:2310:11: warning: 'setOffsetFromUtc' is deprecated: Use setTimeZone() instead [-Wdeprecated-declarations]
+ 2310 |         d.setOffsetFromUtc(off.at(0) == QLatin1Char('-') ? -secs : secs);
+      |           ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qdatetime.h:439:5: note: 'setOffsetFromUtc' has been explicitly marked deprecated here
+  439 |     QT_DEPRECATED_VERSION_X_6_9("Use setTimeZone() instead")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:220:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_9'
+  220 | # define QT_DEPRECATED_VERSION_X_6_9(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+2 warnings generated.
+[253/488] Building CXX object CMakeFiles/qbcore.dir/src/text/DirectFormat.cpp.o
+[254/488] Building CXX object CMakeFiles/qbcore.dir/src/text/DisplayFormat.cpp.o
+[255/488] Building CXX object CMakeFiles/qbcore.dir/src/text/FormatFind.cpp.o
+[256/488] Building CXX object CMakeFiles/qbcore.dir/src/text/FontFaces.cpp.o
+[257/488] Building CXX object CMakeFiles/qbcore.dir/src/text/MarkdownIO.cpp.o
+[258/488] Building CXX object CMakeFiles/qbcore.dir/src/text/ProjectFontFiles.cpp.o
+[259/488] Building CXX object CMakeFiles/qbcore.dir/src/text/PageLayout.cpp.o
+[260/488] Building CXX object CMakeFiles/qbcore.dir/src/text/RtfIO.cpp.o
+[261/488] Building CXX object CMakeFiles/qbcore.dir/src/text/Script.cpp.o
+[262/488] Building CXX object CMakeFiles/qbcore.dir/src/text/ScriptIO.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/text/ScriptIO.cpp:587:14: warning: 'setContent' is deprecated: Use the overload returning ParseResult instead. [-Wdeprecated-declarations]
+  587 |     if (!dom.setContent(data, &msg) || dom.documentElement().tagName() != QLatin1String("FinalDraft")) {
+      |              ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtXml/qdom.h:401:5: note: 'setContent' has been explicitly marked deprecated here
+  401 |     QT_DEPRECATED_VERSION_X_6_8("Use the overload returning ParseResult instead.")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:212:44: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_8'
+  212 | # define QT_DEPRECATED_VERSION_X_6_8(text) QT_DEPRECATED_X(text)
+      |                                            ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+1 warning generated.
+[263/488] Building CXX object CMakeFiles/qbcore.dir/src/text/Styles.cpp.o
+[264/488] Building C object CMakeFiles/qbcore.dir/src/core/third_party/monocypher/monocypher.c.o
+[265/488] Building C object CMakeFiles/qbcore.dir/src/core/third_party/monocypher/monocypher-ed25519.c.o
+[266/488] Building CXX object CMakeFiles/qbcore.dir/src/text/Tables.cpp.o
+[267/488] Building CXX object CMakeFiles/qbcore.dir/src/text/TextUtil.cpp.o
+[268/488] Building CXX object CMakeFiles/qbcore.dir/build-android-arm64-v8a/.qt/rcc/qrc_qb_crypto_words.cpp.o
+[269/488] Building CXX object CMakeFiles/qbcore.dir/src/core/collab/Service.cpp.o
+[270/488] Linking CXX static library libqbcore.a
+[271/488] Automatic MOC for target qbui
+[272/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AboutDialog.cpp.o
+[273/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AddonDialogs.cpp.o
+[274/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AccessAsk.cpp.o
+[275/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiDownloadRow.cpp.o
+[276/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiDownloads.cpp.o
+[277/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiEngineBar.cpp.o
+[278/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiInstallPanel.cpp.o
+[279/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiModelForm.cpp.o
+[280/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AiModelList.cpp.o
+[281/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AlignButtons.cpp.o
+[282/488] Building CXX object CMakeFiles/qbui.dir/src/ui/AppSettings.cpp.o
+[283/488] Building CXX object CMakeFiles/qbui.dir/src/ui/BarPlaces.cpp.o
+[284/488] Building CXX object CMakeFiles/qbui.dir/src/ui/BarDock.cpp.o
+[285/488] Building CXX object CMakeFiles/qbui.dir/src/ui/BatteryWarning.cpp.o
+[286/488] Building CXX object CMakeFiles/qbui.dir/src/ui/BinderPanel.cpp.o
+[287/488] Building CXX object CMakeFiles/qbui.dir/src/ui/BookmarkList.cpp.o
+[288/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ChangeOver.cpp.o
+[289/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ColorPalette.cpp.o
+[290/488] Building CXX object CMakeFiles/qbui.dir/src/ui/CoOpWindow.cpp.o
+[291/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ColorPickButton.cpp.o
+[292/488] Building CXX object CMakeFiles/qbui.dir/src/ui/CommandFinder.cpp.o
+[293/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Commands.cpp.o
+[294/488] Building CXX object CMakeFiles/qbui.dir/src/ui/CompareDialog.cpp.o
+[295/488] Building CXX object CMakeFiles/qbui.dir/src/ui/CompileDialog.cpp.o
+[296/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Copyholder.cpp.o
+[297/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Corkboard.cpp.o
+[298/488] Building CXX object CMakeFiles/qbui.dir/src/ui/DecryptCopyDialog.cpp.o
+[299/488] Building CXX object CMakeFiles/qbui.dir/src/ui/DiffHtml.cpp.o
+[300/488] Building CXX object CMakeFiles/qbui.dir/src/ui/CrashDialogs.cpp.o
+[301/488] Building CXX object CMakeFiles/qbui.dir/src/ui/DocMirror.cpp.o
+[302/488] Building CXX object CMakeFiles/qbui.dir/src/ui/DragDrop.cpp.o
+[303/488] Building CXX object CMakeFiles/qbui.dir/src/ui/EditorPane.cpp.o
+[304/488] Building CXX object CMakeFiles/qbui.dir/src/ui/EncryptionGuide.cpp.o
+[305/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FilterBar.cpp.o
+[306/488] Building CXX object CMakeFiles/qbui.dir/src/ui/EncryptionPage.cpp.o
+[307/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FirstStartDialog.cpp.o
+[308/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FocusLine.cpp.o
+[309/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FontBox.cpp.o
+[310/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FontInstall.cpp.o
+[311/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FooterStatus.cpp.o
+[312/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FormatDialogs.cpp.o
+[313/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FormatEditor.cpp.o
+[314/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FormattingChange.cpp.o
+[315/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FullInstallWindow.cpp.o
+[316/488] Building CXX object CMakeFiles/qbui.dir/src/ui/FullMessageDialog.cpp.o
+[317/488] Building CXX object CMakeFiles/qbui.dir/src/ui/GripBar.cpp.o
+[318/488] Building CXX object CMakeFiles/qbui.dir/src/ui/HintLabel.cpp.o
+[319/488] Building CXX object CMakeFiles/qbui.dir/src/ui/IconDialogs.cpp.o
+[320/488] Building CXX object CMakeFiles/qbui.dir/src/ui/JoinLinks.cpp.o
+[321/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Inspector.cpp.o
+[322/488] Building CXX object CMakeFiles/qbui.dir/src/ui/KeyboardLayout.cpp.o
+[323/488] Building CXX object CMakeFiles/qbui.dir/src/ui/KeyboardLayoutSystem.cpp.o
+[324/488] Building CXX object CMakeFiles/qbui.dir/src/ui/KeyboardPage.cpp.o
+[325/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Language.cpp.o
+[326/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Layouts.cpp.o
+[327/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LicensesDialog.cpp.o
+[328/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LinkOpen.cpp.o
+[329/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncControl.cpp.o
+[330/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncDialogs.cpp.o
+[331/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncPage.cpp.o
+[332/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncTab.cpp.o
+[333/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncUi.cpp.o
+[334/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncWallet.cpp.o
+[335/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LookMenu.cpp.o
+[336/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowBars.cpp.o
+[337/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowExtras.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/MainWindowExtras.cpp:467:9: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  467 |         f.open(QIODevice::ReadOnly);
+      |         ^~~~~~ ~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[338/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncStatusWindow.cpp.o
+[339/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowGroup.cpp.o
+[340/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowHelp.cpp.o
+[341/488] Building CXX object CMakeFiles/qbui.dir/src/ui/LiveSyncServiceControl.cpp.o
+[342/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowImport.cpp.o
+[343/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowMedia.cpp.o
+[344/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowPanes.cpp.o
+[345/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowFormat.cpp.o
+[346/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowProfiles.cpp.o
+[347/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowReadAloud.cpp.o
+[348/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowRevision.cpp.o
+[349/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowScript.cpp.o
+[350/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowSearch.cpp.o
+[351/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowSettings.cpp.o
+[352/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowSmall.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/MainWindowSmall.cpp:139:53: warning: captured structured bindings are a C++20 extension [-Wc++20-extensions]
+  139 |         connect(ac, &QAction::toggled, this, [this, notes](bool on) { showSmallPanel(notes, on); });
+      |                                                     ^
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/MainWindowSmall.cpp:131:27: note: 'notes' declared here
+  131 |     for (auto [key, text, notes] : {std::tuple<QString, QString, bool>{QStringLiteral("smallBinder"), tr("Binder"), false},
+      |                           ^
+1 warning generated.
+[353/488] Building CXX object CMakeFiles/qbui.dir/qbui_autogen/mocs_compilation.cpp.o
+[354/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowStyles.cpp.o
+[355/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowSync.cpp.o
+[356/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowTitles.cpp.o
+[357/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowUndo.cpp.o
+[358/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MediaPlayback.cpp.o
+[359/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MediaView.cpp.o
+[360/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowLiveSync.cpp.o
+[361/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MessageLine.cpp.o
+[362/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapController.cpp.o
+[363/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapDoc.cpp.o
+[364/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapHelp.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/MindMapHelp.cpp:253:9: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  253 |         f.open(QIODevice::ReadOnly);
+      |         ^~~~~~ ~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[365/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapOverview.cpp.o
+[366/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ManualWindow.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/ManualWindow.cpp:462:9: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  462 |         f.open(QIODevice::ReadOnly);
+      |         ^~~~~~ ~~~~~~~~~~~~~~~~~~~
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/ManualWindow.cpp:473:13: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  473 |             en.open(QIODevice::ReadOnly);
+      |             ^~~~~~~ ~~~~~~~~~~~~~~~~~~~
+2 warnings generated.
+[367/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapScene.cpp.o
+[368/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapUi.cpp.o
+[369/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MindMapView.cpp.o
+[370/488] Building CXX object CMakeFiles/qbui.dir/src/ui/NasGuide.cpp.o
+[371/488] Building CXX object CMakeFiles/qbui.dir/src/ui/NetStatusIcons.cpp.o
+[372/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ObjectsUi.cpp.o
+[373/488] Building CXX object CMakeFiles/qbui.dir/src/ui/OptionStorage.cpp.o
+[374/488] Building CXX object CMakeFiles/qbui.dir/src/ui/OptionsDialogStorage.cpp.o
+[375/488] Building CXX object CMakeFiles/qbui.dir/src/ui/OptionsDialog.cpp.o
+[376/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindowTools.cpp.o
+[377/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Outliner.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/Outliner.cpp:54:5: warning: 'invalidateFilter' is deprecated: Use begin/endFilterChange() instead [-Wdeprecated-declarations]
+   54 |     invalidateFilter(); // (not a reset: the view keeps its root)
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qsortfilterproxymodel.h:145:5: note: 'invalidateFilter' has been explicitly marked deprecated here
+  145 |     QT_DEPRECATED_VERSION_X_6_13("Use begin/endFilterChange() instead")
+      |     ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:256:45: note: expanded from macro 'QT_DEPRECATED_VERSION_X_6_13'
+  256 | # define QT_DEPRECATED_VERSION_X_6_13(text) QT_DEPRECATED_X(text)
+      |                                             ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qtdeprecationmarkers.h:32:33: note: expanded from macro 'QT_DEPRECATED_X'
+   32 | #  define QT_DEPRECATED_X(text) Q_DECL_DEPRECATED_X(text)
+      |                                 ^
+/home/runner/Qt/6.12.1/android_arm64_v8a/include/QtCore/qcompilerdetection.h:1018:36: note: expanded from macro 'Q_DECL_DEPRECATED_X'
+ 1018 | #  define Q_DECL_DEPRECATED_X(x) [[deprecated(x)]]
+      |                                    ^
+1 warning generated.
+[378/488] Building CXX object CMakeFiles/qbui.dir/src/ui/OwnClipboard.cpp.o
+[379/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PageDialogs.cpp.o
+[380/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PenInput.cpp.o
+[381/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PrintDialogs.cpp.o
+[382/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Printing.cpp.o
+[383/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProfileDialogs.cpp.o
+[384/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Profiles.cpp.o
+[385/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectAccess.cpp.o
+[386/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectCheckDialog.cpp.o
+[387/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectCheckDialogClean.cpp.o
+[388/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectCryptoUi.cpp.o
+[389/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectFonts.cpp.o
+[390/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectFontsDialog.cpp.o
+[391/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectLook.cpp.o
+[392/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectSettingsDialog.cpp.o
+[393/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PronunciationDialog.cpp.o
+[394/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PronunciationPage.cpp.o
+[395/488] Building CXX object CMakeFiles/qbui.dir/src/ui/QrCode.cpp.o
+[396/488] Building CXX object CMakeFiles/qbui.dir/src/ui/PutOnServerDialog.cpp.o
+[397/488] Building CXX object CMakeFiles/qbui.dir/src/ui/QuestionsDialog.cpp.o
+[398/488] Building CXX object CMakeFiles/qbui.dir/src/ui/QuickRef.cpp.o
+[399/488] Building CXX object CMakeFiles/qbui.dir/src/ui/QuickSearchKeys.cpp.o
+[400/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ReadAloudController.cpp.o
+[401/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ReadAloudPage.cpp.o
+[402/488] Building CXX object CMakeFiles/qbui.dir/src/ui/RecoverySheet.cpp.o
+[403/488] Building CXX object CMakeFiles/qbui.dir/src/ui/RevisionList.cpp.o
+[404/488] Building CXX object CMakeFiles/qbui.dir/src/ui/RevisionPages.cpp.o
+[405/488] Building CXX object CMakeFiles/qbui.dir/src/ui/RevisionWindow.cpp.o
+[406/488] Building CXX object CMakeFiles/qbui.dir/src/ui/RowMarks.cpp.o
+[407/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Ruler.cpp.o
+[408/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ScriptDialogs.cpp.o
+[409/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ScriptEditing.cpp.o
+[410/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SearchTools.cpp.o
+[411/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SecretPlace.cpp.o
+[412/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SeriesUi.cpp.o
+[413/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SettingsTransfer.cpp.o
+[414/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SharedFolder.cpp.o
+[415/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SideBar.cpp.o
+[416/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SmallInterface.cpp.o
+[417/488] Building CXX object CMakeFiles/qbui.dir/src/ui/SpellChecker.cpp.o
+[418/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StartDialog.cpp.o
+[419/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ProjectQuestions.cpp.o
+[420/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryPages.cpp.o
+[421/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryAppearsPage.cpp.o
+[422/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryDialogs.cpp.o
+[423/488] Building CXX object CMakeFiles/qbui.dir/src/ui/MainWindow.cpp.o
+[424/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StyleDialogs.cpp.o
+[425/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryPlotPage.cpp.o
+[426/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StyleList.cpp.o
+[427/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TableDialogs.cpp.o
+[428/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TargetSpinBox.cpp.o
+[429/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TextColumnView.cpp.o
+[430/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryWindow.cpp.o
+[431/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TextEditor.cpp.o
+[432/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TextEditorTables.cpp.o
+[433/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Theme.cpp.o
+[434/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ThemeDialogs.cpp.o
+[435/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ThemePicker.cpp.o
+[436/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ToolAiModels.cpp.o
+[437/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ToolDialogs.cpp.o
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/src/ui/ToolDialogs.cpp:966:9: warning: ignoring return value of function declared with 'nodiscard' attribute [-Wunused-result]
+  966 |         f.open(QIODevice::ReadOnly);
+      |         ^~~~~~ ~~~~~~~~~~~~~~~~~~~
+1 warning generated.
+[438/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ToolHost.cpp.o
+[439/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryTimePage.cpp.o
+[440/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ToolbarConfig.cpp.o
+[441/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TranslationServerDialog.cpp.o
+[442/488] Building CXX object CMakeFiles/qbui.dir/src/ui/TurnedBox.cpp.o
+[443/488] Building CXX object CMakeFiles/qbui.dir/src/ui/UndoNames.cpp.o
+[444/488] Building CXX object CMakeFiles/qbui.dir/src/ui/ViewMemory.cpp.o
+[445/488] Building CXX object CMakeFiles/qbui.dir/src/ui/WinKeys.cpp.o
+[446/488] Building CXX object CMakeFiles/qbui.dir/src/ui/WindowCare.cpp.o
+[447/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Windows.cpp.o
+[448/488] Building CXX object CMakeFiles/qbui.dir/src/ui/WritingProgress.cpp.o
+[449/488] Building CXX object CMakeFiles/qbui.dir/src/ui/Zoom.cpp.o
+[450/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/HandLearning.cpp.o
+[451/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/HandwritingController.cpp.o
+[452/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/HandwritingPage.cpp.o
+[453/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/HandwritingPanel.cpp.o
+[454/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/HandwritingSettings.cpp.o
+[455/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/Ink.cpp.o
+[456/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/LearningStore.cpp.o
+[457/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/InkCanvas.cpp.o
+[458/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/Recognizer.cpp.o
+[459/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/OnnxRecognizer.cpp.o
+[460/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/WordLayer.cpp.o
+[461/488] Building CXX object CMakeFiles/qbui.dir/src/ui/handwriting/WordStrip.cpp.o
+[462/488] Building CXX object CMakeFiles/qbui.dir/src/ui/StoryTables.cpp.o
+[463/488] Building CXX object CMakeFiles/qbui.dir/src/ui/UpdateChecker.cpp.o
+[464/488] Linking CXX static library libqbui.a
+[465/488] Automatic MOC for target quillbinder
+[466/488] Running AUTOMOC file extraction for target quillbinder
+[467/488] Running moc --collect-json for target quillbinder
+[468/488] Automatic RCC for translations/translations.qrc
+[469/488] Automatic RCC for resources-android.qrc
+[470/488] Building CXX object CMakeFiles/quillbinder.dir/quillbinder_autogen/mocs_compilation.cpp.o
+[471/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileBars.cpp.o
+[472/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileHandles.cpp.o
+[473/488] Building CXX object CMakeFiles/quillbinder.dir/src/main.cpp.o
+[474/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileTouch.cpp.o
+[475/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileFiles.cpp.o
+[476/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileOpen.cpp.o
+[477/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileCare.cpp.o
+[478/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobilePen.cpp.o
+[479/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileWords.cpp.o
+[480/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileRoom.cpp.o
+[481/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileShown.cpp.o
+[482/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileSecret.cpp.o
+[483/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileScan.cpp.o
+[484/488] Building CXX object CMakeFiles/quillbinder.dir/quillbinder_autogen/YTRUC5LEIS/qrc_translations.cpp.o
+[485/488] Building CXX object CMakeFiles/quillbinder.dir/src/android/MobileStart.cpp.o
+[486/488] Building CXX object CMakeFiles/quillbinder.dir/quillbinder_autogen/MMH2I5QHLB/qrc_resources-android.cpp.o
+[487/488] Linking CXX shared module libquillbinder_arm64-v8a.so
