@@ -920,6 +920,25 @@ static void moment(const QString &W)
         check(until([&] { return marksIn(t.a.folder, scene) == QS("here here") && marksIn(t.b.folder, scene) == QS("here here"); }, 15000), QS("... and so does the other device"),
               marksIn(t.a.folder, scene) + QS(" / ") + marksIn(t.b.folder, scene));
     }
+    {   // ... and once more in the moment in which both were brought together: that commit is one of the device that hosts, and its window does not know it yet
+        const QString scene = b.scenes[10], mara = b.object.value(QS("Mara Holt"));
+        QObject ctx;
+        bool in = false;
+        QObject::connect(host, &HostSession::committed, &ctx, [&](qint64, const QString &, const QString &actor) {
+            if (in || actor != t.a.id->deviceId())
+                return;
+            QJsonObject o = QJsonDocument::fromJson(marked(scene, QS("here"), QString())).object(), m = o.value(QS("marks")).toObject();
+            m.insert(mara, QS("here"));
+            o.insert(QS("marks"), m);
+            in = handIn(t.a, t.uuid, fileOf(scene), QJsonDocument(o).toJson(QJsonDocument::Compact));
+        });
+        check(between(t.b, t.a, fileOf(scene), marked(scene, QS("here"), QString()), [&] { t.b.board()->setMark(scene, lena, Mark::Here); }) && until([&] { return in; }), QS("(three changes, each in the moment of the one before)"));
+        const auto all = [&](const QString &folder) {
+            const QJsonObject m = QJsonDocument::fromJson(read(folder + QLatin1Char('/') + fileOf(scene))).object().value(QS("marks")).toObject();
+            return m.size() == 3 && m.contains(mara) && m.contains(edda) && m.contains(lena);
+        };
+        check(until([&] { return all(t.a.folder) && all(t.b.folder); }, 15000), QS("A third change comes while two are brought together: all three are there"), QString::fromUtf8(read(t.a.folder + QLatin1Char('/') + fileOf(scene))));
+    }
     {   // what was there before: each changes one of the two (before, the older of the two values stood, and the window sent its own every half second)
         const QString scene = b.scenes[9];
         t.a.board()->setMark(scene, edda, Mark::Mentioned);
