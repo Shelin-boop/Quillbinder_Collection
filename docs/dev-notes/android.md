@@ -39,6 +39,7 @@ Moved out of `CLAUDE.md` on 2026-11-15 (the index there lists every file); secti
   - *A touch goes to the window*: `QTest::touchEvent(w->window()->windowHandle(), ...)` with `w->mapTo(w->window(), p)`. Given a widget inside a window, Qt looks for the front window at that place (`topLevelAt()`): on a tablet every window fills the screen, and the touch went to another one.
   - *A part in a process of its own*: `qbtest::selfProgram()` and `qbtest::selfArgs()` (`tests/qbtest_child.h`). An app cannot start its own file.
   - *No fixed wait for a table that follows* (30 ms, but after the first painting, which takes longer there): `until()`.
+  - *Lines of a page chosen by their number*: a tablet's letters break them elsewhere. v0116r drew beside lines 3 to 5, and there one scene ended and the next began: two marks, one for each, as it should be. It looks for three lines of one document now.
   - *A button that leads to the text* ("Open" of a scene) puts the main window in front. The walk through all menus (A-X, A-T, A-P) calls its window back then, and reports it as a fault when anything else does that.
 - **Other letters, another density** (Linux 991d2e5d; `test-suites.md`, first section). On the PC build: `QB_HOST_LETTERS=1.1` for larger letters, `QT_FONT_DPI=106` for a screen whose units are not its pixels (GitHub's tablet has one pixel in a unit, a real one has not). The windows of 0.116.0 pass with letters of 90 to 120 %.
   A check that compares `grab()` with a picture of its own takes the size and the density of the grabbed one.

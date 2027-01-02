@@ -543,12 +543,17 @@ void windowChecks()
         // a line in the margin beside three lines of the text
         const int page = v->book()->pageOf(at);
         const auto lines = v->book()->lines(page);
-        if (lines.size() > 6) {
-            const QRectF a = lines[2].box, c = lines[4].box;
+        // (2027-01-02: three lines of one document. Over the end of one there are two marks, one for each, and the letters of a tablet had that end here)
+        int k = 2;
+        while (k + 2 < lines.size() && v->book()->spots(lines[k].from, lines[k + 2].to).size() != 1)
+            ++k;
+        check(k + 2 < lines.size(), QS("(three lines of one document)"));
+        if (k + 2 < lines.size()) {
+            const QRectF a = lines[k].box, c = lines[k + 2].box;
             const double x = v->toView(page, a.topLeft()).x() - 10;
             stroke(on, way({x, v->toView(page, a.topLeft()).y() + 2}, {x + 1, v->toView(page, c.bottomLeft()).y() - 2}));
             const Mark *m = last();
-            const QString want = v->book()->text().mid(lines[2].from, lines[4].to - lines[2].from).trimmed();
+            const QString want = v->book()->text().mid(lines[k].from, lines[k + 2].to - lines[k].from).trimmed();
             check(m && m->at.passage.size() > want.size() - 30 && m->at.passage.size() < want.size() + 30, QS("A line of the pen beside three lines marks them"), m ? m->at.passage : QString());
             marks->undo();
             settle(20);
