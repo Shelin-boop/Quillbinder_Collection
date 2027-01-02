@@ -21,6 +21,7 @@ public:
         bool sideButton = false;   // the barrel button is held
         bool eraser = false;       // the eraser end is used
         qreal pressure = 0;        // 0 .. 1
+        bool told = false;         // the system itself says where the pen is, also that it has gone (Android's activity)
     };
 
     static PenInput &instance();
@@ -29,7 +30,8 @@ public:
     // The one entry: Android's code calls it; so does feedTablet().
     void feed(const Sample &sample);
     // Linux and Windows: Qt's tablet event (type, buttons, pressure) becomes a Sample. The side button is the barrel
-    // button Qt reports as the right or the middle mouse button.
+    // button Qt reports as the right or the middle mouse button. Where the system has told of the pen itself, its word about
+    // near and down counts: Qt for Android never says that a pen has left, nor that Android took a stroke away.
     void feedTablet(const QTabletEvent *event);
 
     bool inRange() const { return m_sample.inRange; }

@@ -25,10 +25,11 @@ public class PenActivity extends org.qtproject.qt.android.bindings.QtActivity {
             if (tool != MotionEvent.TOOL_TYPE_STYLUS && tool != MotionEvent.TOOL_TYPE_ERASER)
                 continue;
             int action = e.getActionMasked();
-            boolean out = action == MotionEvent.ACTION_HOVER_EXIT || action == MotionEvent.ACTION_CANCEL;
-            boolean up = out || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_HOVER_MOVE
-                    || action == MotionEvent.ACTION_HOVER_ENTER
+            // (a pen that goes up is gone until it hovers: Android says that with the next event, and a pen that cannot hover, or was taken
+            // away at once, sends none. It counted as near for good, and where a pen is near a finger is the hand that holds it)
+            boolean out = action == MotionEvent.ACTION_HOVER_EXIT || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_UP
                     || (action == MotionEvent.ACTION_POINTER_UP && e.getActionIndex() == i);
+            boolean up = out || action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER;
             boolean down = action == MotionEvent.ACTION_DOWN
                     || (action == MotionEvent.ACTION_POINTER_DOWN && e.getActionIndex() == i);
             int buttons = e.getButtonState();

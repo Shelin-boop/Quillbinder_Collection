@@ -340,6 +340,41 @@ int main(int argc, char **argv)
         own.feed(s);
         t += 5000;
         check(!own.inUse(1000) && own.inUse(10000), QStringLiteral("PenInput: out of range, it counts as in use only for a while"));
+        // where the system tells of the pen itself (Android), Qt's events, which come beside it, say neither that it has gone nor that a stroke was taken away
+        for (const bool taken : {false, true})
+            for (const bool qtFirst : {false, true}) {
+                own.reset();
+                const auto told = [&](bool near, bool down) {
+                    PenInput::Sample x;
+                    x.told = true;
+                    x.inRange = near;
+                    x.tipDown = down;
+                    own.feed(x);
+                };
+                const auto byQt = [&](QEvent::Type type, Qt::MouseButtons held) {
+                    QTabletEvent e(type, QPointingDevice::primaryPointingDevice(), QPointF(5, 5), QPointF(5, 5), 0.5, 0, 0, 0, 0, 0, {}, Qt::LeftButton, held);
+                    own.feedTablet(&e);
+                };
+                const auto both = [&](bool near, bool down, QEvent::Type type, Qt::MouseButtons held) {
+                    if (qtFirst)
+                        byQt(type, held);
+                    told(near, down);
+                    if (!qtFirst)
+                        byQt(type, held);
+                    t += 20;
+                };
+                both(true, true, QEvent::TabletPress, Qt::LeftButton);
+                both(true, true, QEvent::TabletMove, Qt::LeftButton);
+                const bool down = own.tipDown() && own.inRange();
+                if (taken) // (Qt makes a move with the tip down of it)
+                    both(false, false, QEvent::TabletMove, Qt::LeftButton);
+                else
+                    both(false, false, QEvent::TabletRelease, Qt::NoButton);
+                const bool just = own.inUse(1000) && own.wroteWithin(1000);
+                t += 1500;
+                check(down && just && !own.tipDown() && !own.inRange() && !own.inUse(1000) && own.inUse(30000),
+                      QStringLiteral("PenInput: a pen that %1 without hovering is no longer near%2").arg(taken ? QStringLiteral("Android takes away") : QStringLiteral("goes up"), qtFirst ? QStringLiteral(" (Qt said it first)") : QString()));
+            }
     }
 
     // ================================================================ the window

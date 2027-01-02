@@ -62,6 +62,7 @@
 #include <QStyleFactory>
 #include <QTabBar>
 #include <QTabWidget>
+#include <QTabletEvent>
 #include <QTemporaryDir>
 #include <QTimer>
 #include <QToolButton>
@@ -142,9 +143,8 @@ static QPointingDevice *screen()
     return d;
 }
 static QPoint inWindow(QWidget *w, const QPointF &p) { return w->mapTo(w->window(), p.toPoint()); }
-static void finger(QWidget *w, const QPointF &a, const QPointF &b, int ms = 120, int restAtEnd = 80)
+static void fingerAsItIs(QWidget *w, const QPointF &a, const QPointF &b, int ms = 120, int restAtEnd = 80)
 {
-    PenInput::instance().reset();
     QWindow *win = w->window()->windowHandle();
     const auto at = [&](double f) { return inWindow(w, a + (b - a) * f); };
     QTest::touchEvent(win, screen()).press(1, at(0), win);
@@ -155,6 +155,11 @@ static void finger(QWidget *w, const QPointF &a, const QPointF &b, int ms = 120,
     QTest::qWait(restAtEnd); // (a finger that stood still before it went up throws nothing)
     QTest::touchEvent(win, screen()).release(1, at(1), win);
     settle(60);
+}
+static void finger(QWidget *w, const QPointF &a, const QPointF &b, int ms = 120, int restAtEnd = 80)
+{
+    PenInput::instance().reset();
+    fingerAsItIs(w, a, b, ms, restAtEnd);
 }
 static void tap(QWidget *w, const QPointF &p)
 {
@@ -302,6 +307,40 @@ static void revisionPass(const QString &dir)
         const double y = v->pageRect(v->page()).top();
         finger(on, mid, mid + QPointF(0, 120));
         check(qAbs(v->pageRect(v->page()).top() - y - 120) < 12, QS("... so does one finger"), QString::number(v->pageRect(v->page()).top() - y));
+
+        // ---- a pen that goes up and does not hover afterwards (as Android tells of it, with Qt's own events beside that)
+        {
+            v->setZoom(0);
+            v->setPage(0);
+            settle(1100);
+            auto &pen = PenInput::instance();
+            pen.reset();
+            static QPointingDevice stylus(QS("the pen"), 77, QInputDevice::DeviceType::Stylus, QPointingDevice::PointerType::Pen,
+                                          QInputDevice::Capability::Position | QInputDevice::Capability::Pressure, 1, 3);
+            const auto one = [&](QEvent::Type type, const QPointF &p) {
+                const bool down = type != QEvent::TabletRelease;
+                PenInput::Sample x;
+                x.told = true;
+                x.inRange = x.tipDown = down;
+                pen.feed(x);
+                QTabletEvent e(type, &stylus, p, on->mapToGlobal(p), down ? 0.5 : 0, 0, 0, 0, 0, 0, Qt::NoModifier, type == QEvent::TabletMove ? Qt::NoButton : Qt::LeftButton, down ? Qt::LeftButton : Qt::NoButton);
+                QApplication::sendEvent(on, &e);
+                QTest::qWait(10);
+            };
+            const auto lines = v->book()->lines(0);
+            const QRectF where(v->toView(0, lines.at(1).box.topLeft()), v->toView(0, lines.at(1).box.bottomRight()));
+            const int had = r->list()->shown().size();
+            for (int i = 0; i <= 10; ++i)
+                one(!i ? QEvent::TabletPress : i < 10 ? QEvent::TabletMove : QEvent::TabletRelease, where.center() + QPointF((i - 5) * where.width() / 14, 0));
+            check(until([&] { return r->list()->shown().size() == had + 1; }, 2000), QS("(a pen has marked words)"), QString::number(r->list()->shown().size() - had));
+            r->bubble()->hide();
+            check(pen.inUse(1000), QS("The hand that holds the pen turns no page just afterwards"));
+            settle(1100);
+            check(!pen.inUse(1000), QS("... and a moment later the pen has gone"));
+            fingerAsItIs(on, QPointF(600, 500), QPointF(200, 510));
+            check(v->page() > 0, QS("... so a finger turns the page"), QString::number(v->page()));
+            pen.reset();
+        }
 
         // ---- memory
         v->setZoom(5);
@@ -554,6 +593,41 @@ static void storyWindow(const QString &dir)
             QCoreApplication::removeTranslator(&german);
             QCoreApplication::removeTranslator(&ofQt);
             continue;
+        }
+
+        // ---- a scene is taken out of the list below the timeline (what Android makes of the drag is for the system test, A-W17)
+        s->showTab(StoryWindow::TimeTab);
+        settle(200);
+        {
+            QListWidget *list = s->time()->undated();
+            struct Drags : QObject { // (a view's drag is a child of the view)
+                int count = 0;
+                bool eventFilter(QObject *, QEvent *e) override
+                {
+                    count += e->type() == QEvent::ChildAdded;
+                    return false;
+                }
+            } drags;
+            list->installEventFilter(&drags);
+            QWindow *win = s->windowHandle();
+            QWidget *under = list->viewport();
+            const auto pull = [&](int item, int rest) {
+                PenInput::instance().reset();
+                const QPoint from = list->visualItemRect(list->item(item)).center(), to = from - QPoint(0, 300);
+                drags.count = 0;
+                QTest::touchEvent(win, screen()).press(1, inWindow(under, from), win);
+                QTest::qWait(rest);
+                for (int i = 1; i <= 12; ++i) {
+                    QTest::touchEvent(win, screen()).move(1, inWindow(under, from + (to - from) * i / 12), win);
+                    QTest::qWait(8);
+                }
+                QTest::touchEvent(win, screen()).release(1, inWindow(under, to), win);
+                settle(60);
+            };
+            check(list->count() > 4, QS("(scenes without a date)"), QString::number(list->count()));
+            pull(3, 400);
+            check(drags.count == 1, QS("A finger that rests on a scene without a date takes it along"), QString::number(drags.count));
+            list->removeEventFilter(&drags);
         }
 
         // ---- a finger on the plot grid

@@ -27,6 +27,7 @@ void JNICALL penSample(JNIEnv *, jclass, jboolean inRange, jboolean tipDown, jbo
     if (cameDown)
         g_cameDown = ulong(cameDown); // (known before Qt gets the event itself)
     PenInput::Sample s;
+    s.told = true;
     s.inRange = inRange;
     s.tipDown = tipDown;
     s.sideButton = side;

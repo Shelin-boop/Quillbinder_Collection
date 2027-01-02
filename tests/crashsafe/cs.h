@@ -298,6 +298,7 @@ void caseAW14();   // (Android 0.115.0) the login of a sync server, by hand
 void caseAW15();   // (Android 0.116.0) the world of a series, by hand
 void caseAW16();   // (Android 0.116.0) the revision pass, by hand
 void caseAW17();   // (Android 0.116.0) who appears where, the plot grid, and the timeline, by hand
+void caseAW18();   // (Android 0.116.0) documents dragged with a finger and a pen
 // (cs_android2.cpp) the program is told that the emulated tablet has no keyboard of its own, so that it asks for the on-screen one; and where that one has a
 // letter or the space, for a tap from outside (English, the tablet lying)
 void noKeyboardAttached(bool none);

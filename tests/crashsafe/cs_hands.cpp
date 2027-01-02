@@ -82,6 +82,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDrag>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFontDialog>
@@ -4671,6 +4672,50 @@ void bringIntoView(QWidget *w)
 }
 
 // The round of a hand over the windows of one function: a finger, wide, in English, and a pen, upright, in German
+// What the program hears of a drag, which is Android's own since Qt 6.12: the finger or the pen is taken away from the window, the drag's own events come
+// in its place. For the words of a check that failed
+class DragWatch : public QObject
+{
+public:
+    DragWatch() { qApp->installEventFilter(this); }
+    void begin()
+    {
+        m_heard.clear();
+        m_n.clear();
+        m_t.start();
+    }
+    QString heard() const
+    {
+        QStringList l = m_heard;
+        for (const auto &[type, name] : kNames)
+            l << QStringLiteral("%1 %2").arg(name).arg(m_n.value(type));
+        return QStringLiteral("heard: ") + l.join(QLatin1String(", "));
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        const bool place = e->type() == QEvent::DragEnter || e->type() == QEvent::DragMove || e->type() == QEvent::Drop;
+        if (!o->isWindowType()) {
+            if (const auto *d = e->type() == QEvent::DeferredDelete ? qobject_cast<QDrag *>(o) : nullptr)
+                m_heard << QStringLiteral("a drag ended after %1 ms, at %2").arg(m_t.elapsed()).arg(d->target() ? QString::fromLatin1(d->target()->metaObject()->className()) : QStringLiteral("nothing"));
+            return false;
+        }
+        for (const auto &[type, name] : kNames)
+            if (e->type() == type && ((++m_n[type] == 1 && m_heard.size() < 12) || type == QEvent::Drop))
+                m_heard << QStringLiteral("%1 in %2%3 after %4 ms").arg(name, o->objectName(), place ? QStringLiteral(" at %1,%2").arg(qRound(static_cast<QDropEvent *>(e)->position().x())).arg(qRound(static_cast<QDropEvent *>(e)->position().y())) : QString()).arg(m_t.elapsed());
+        return false;
+    }
+
+private:
+    inline static const QList<std::pair<QEvent::Type, QString>> kNames{{QEvent::TouchBegin, QStringLiteral("touch")}, {QEvent::TouchCancel, QStringLiteral("touch taken away")}, {QEvent::TouchEnd, QStringLiteral("touch up")},
+                                                                       {QEvent::TabletPress, QStringLiteral("pen")}, {QEvent::TabletRelease, QStringLiteral("pen up")}, {QEvent::MouseButtonRelease, QStringLiteral("button up")},
+                                                                       {QEvent::DragEnter, QStringLiteral("enter")}, {QEvent::DragMove, QStringLiteral("move")}, {QEvent::DragLeave, QStringLiteral("leave")}, {QEvent::Drop, QStringLiteral("drop")}};
+    QHash<int, int> m_n;
+    QStringList m_heard;
+    QElapsedTimer m_t;
+};
+
 struct Round {
     Hand hand;
     QString who, tag;
@@ -4700,6 +4745,16 @@ struct Round {
         }
     }
     void picture(const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); }
+    // Something is taken from one place to another one. (A finger rests before it takes something along; a pen and a mouse need not. A drag is Android's own,
+    // which takes over a finger or a pen that the system knows: one that the test gives to the window alone starts none, so Android's own command draws here)
+    DragWatch drag;
+    QString pull(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b)
+    {
+        const QPoint at = plat::droid::onScreen(from, from->mapToGlobal(a)), there = plat::droid::onScreen(to, to->mapToGlobal(b));
+        drag.begin();
+        const bool drawn = outsideSteps({QStringLiteral("input %1 %2 %3 %4 %5 1800").arg(hand.tool() == Tool::Finger ? QStringLiteral("touchscreen draganddrop") : QStringLiteral("stylus swipe")).arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y())}, 30000);
+        return QStringLiteral("from %1,%2 to %3,%4%5; ").arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y()).arg(drawn ? QString() : QStringLiteral(" (not drawn)"));
+    }
     void whole(QWidget *d, const QString &what)
     {
         QStringList bad;
@@ -5364,14 +5419,10 @@ void caseAW17()
                 list->scrollToItem(it);
                 page->table()->scrollTo(page->model()->index(0, column));
                 settle(400);
-                // (the finger rests before it takes something along; a pen and a mouse need not. A drag is Android's own, which takes over a finger or a
-                // pen that the system knows: one that the test gives to the window alone starts none, so Android's own command draws here)
-                const QPoint from = plat::droid::onScreen(list->viewport(), list->viewport()->mapToGlobal(list->visualItemRect(it).center()));
                 story::StoryTable *table = page->table();
-                const QPoint to = plat::droid::onScreen(table->viewport(), table->viewport()->mapToGlobal(table->visualRect(page->model()->index(0, column)).center()));
-                const bool drawn = outsideSteps({QStringLiteral("input %1 %2 %3 %4 %5 1800").arg(finger ? QStringLiteral("touchscreen draganddrop") : QStringLiteral("stylus swipe")).arg(from.x()).arg(from.y()).arg(to.x()).arg(to.y())}, 30000);
+                const QString way = r.pull(list->viewport(), list->visualItemRect(it).center(), table->viewport(), table->visualRect(page->model()->index(0, column)).center());
                 check(waitFor([&] { return board->time(scenes[3]).when == board->time(scenes[0]).when; }, 4000), who + QStringLiteral("a scene is dragged onto another one: it happens at the same time"),
-                      QStringLiteral("from %1,%2 to %3,%4%5, the scene shown: %6").arg(from.x()).arg(from.y()).arg(to.x()).arg(to.y()).arg(drawn ? QString() : QStringLiteral(" (not drawn)")).arg(int(scenes.indexOf(page->scene())) + 1));
+                      way + QStringLiteral("the scene shown: %1; ").arg(int(scenes.indexOf(page->scene())) + 1) + r.drag.heard());
             } else {
                 check(false, who + QStringLiteral("(the scene to be dragged is in the list)"));
             }
@@ -5401,6 +5452,120 @@ void caseAW17()
     outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
     settle(1500);
     leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W18 documents dragged
+// (Android 0.116.0) With a finger and with a pen: a chapter is dragged onto another one in the binder, and a card to the first place of the corkboard. Before
+// them a line from one plain list to another one, in a window of the test's own: what Qt and Android do without the program.
+void caseAW18()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw18"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    QStringList ids;
+    for (const BinderItem *c : w->project()->draft()->children)
+        ids << c->id;
+    const auto texts = [&] {
+        QStringList l;
+        for (const QString &id : std::as_const(ids))
+            l << w->project()->docs()->text(id)->toPlainText();
+        return l;
+    };
+    const QStringList before = texts();
+    for (const Tool tool : {Tool::Finger, Tool::Pen}) {
+        Round r(tool, false, seed, w);
+        const QString &who = r.who;
+        Project *p = w->project();
+
+        step(who + QStringLiteral("two plain lists"));
+        {
+            QWidget plain(nullptr, Qt::Window);
+            plain.setObjectName(QStringLiteral("plainWindow"));
+            auto *row = new QHBoxLayout(&plain);
+            auto *one = new QListWidget, *two = new QListWidget;
+            for (QListWidget *l : {one, two})
+                row->addWidget(l);
+            one->addItems({QStringLiteral("the first line"), QStringLiteral("the second line"), QStringLiteral("the third line")});
+            one->setDragEnabled(true);
+            one->setDragDropMode(QAbstractItemView::DragOnly);
+            two->setAcceptDrops(true);
+            two->setDragDropMode(QAbstractItemView::DropOnly);
+            plain.showMaximized();
+            settle(1500);
+            const QString way = r.pull(one->viewport(), one->visualItemRect(one->item(1)).center(), two->viewport(), two->viewport()->rect().center());
+            const bool came = waitFor([&] { return two->count() == 1; }, 4000);
+            check(came, who + QStringLiteral("a line is dragged from one list to another one"), way + r.drag.heard());
+            if (came)
+                note(r.drag.heard());
+            r.picture("drag-plain");
+        }
+        settle(1000);
+
+        const QList<BinderItem *> chapters = p->draft()->children;
+        const auto titles = [&] {
+            QStringList l;
+            for (const BinderItem *c : p->draft()->children) {
+                l << c->title;
+                for (const BinderItem *below : c->children)
+                    l << QStringLiteral("(%1)").arg(below->title);
+            }
+            return l.join(QLatin1String(", "));
+        };
+        step(who + QStringLiteral("the binder"));
+        {
+            BinderPanel *bp = binderOf(w);
+            check(bp && bp->tree()->isVisible() && chapters.size() >= 3, who + QStringLiteral("(the binder is there)"));
+            if (!bp || !bp->tree()->isVisible() || chapters.size() < 3)
+                return;
+            BinderItem *last = chapters.last(), *first = chapters.first();
+            const QPoint to = binderPoint(w, first), from = binderPoint(w, last);
+            const QString way = r.pull(bp->tree()->viewport(), from, bp->tree()->viewport(), to);
+            check(waitFor([&] { return last->parent == first; }, 4000), who + QStringLiteral("a chapter is dragged onto another one: it is below that one"), way + titles() + QStringLiteral("; ") + r.drag.heard());
+            r.picture("drag-binder");
+        }
+        settle(1000);
+
+        step(who + QStringLiteral("the corkboard"));
+        {
+            selectItems(w, {p->draft()});
+            settle(500);
+            if (QAction *show = action(w, QStringLiteral("viewCork")); show && !show->isChecked())
+                show->trigger();
+            settle(1000);
+            Corkboard *cork = nullptr;
+            for (Corkboard *c : w->findChildren<Corkboard *>())
+                if (c->isVisible())
+                    cork = c;
+            check(cork && cork->mode() == Corkboard::Mode::Grid, who + QStringLiteral("(the corkboard is there)"));
+            if (!cork)
+                return;
+            BinderItem *last = p->draft()->children.last(), *first = p->draft()->children.first();
+            QPoint from, to;
+            for (QGraphicsItem *i : cork->items())
+                if (const auto *card = qobject_cast<CardItem *>(i->toGraphicsObject())) {
+                    const QRect at = cork->mapFromScene(card->sceneBoundingRect()).boundingRect();
+                    if (card->item() == last)
+                        from = at.center();
+                    else if (card->item() == first)
+                        to = QPoint(at.left() + at.width() / 5, at.center().y());
+                }
+            check(last != first && !from.isNull() && !to.isNull() && cork->viewport()->rect().contains(from), who + QStringLiteral("(two cards are in sight)"));
+            const QString way = r.pull(cork->viewport(), from, cork->viewport(), to);
+            check(waitFor([&] { return p->draft()->children.first() == last; }, 4000), who + QStringLiteral("a card is dragged to the first place"), way + titles() + QStringLiteral("; ") + r.drag.heard());
+            r.picture("drag-card");
+        }
+        settle(600);
+        check(texts() == before, who + QStringLiteral("the text of every chapter is unchanged"));
+        QString err;
+        check(p->save(&err), who + QStringLiteral("(saved)"), err);
+    }
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 60000);
     finishProject(w);
     dropWindow(w);
 }
