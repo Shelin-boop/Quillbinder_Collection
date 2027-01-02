@@ -1,0 +1,169 @@
+A-W07 outside-1: ime on
+A-W07 outside-1: rotate 0
+A-W07 outside-2: input touchscreen swipe 1240 602 1240 602 90
+A-W07 outside-3: input touchscreen swipe 882 500 882 500 90
+A-W07 outside-4: input touchscreen swipe 1070 500 1070 500 90
+A-W07 outside-5: input touchscreen swipe 1426 510 1426 510 90
+A-W07 outside-6: screen marked
+A-W07 outside-7: input touchscreen swipe 1382 1069 1382 1069 60
+A-W07 outside-7: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-7: input touchscreen swipe 1496 888 1496 888 60
+A-W07 outside-7: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-7: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-8: screen written
+A-W07 outside-9: input touchscreen swipe 1036 888 1036 888 60
+A-W07 outside-9: input touchscreen swipe 806 888 806 888 60
+A-W07 outside-9: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-9: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-9: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-10: input touchscreen swipe 2432 888 2432 888 60
+A-W07 outside-10: input touchscreen swipe 2432 888 2432 888 60
+A-W07 outside-11: input touchscreen swipe 2432 888 2432 888 1500
+A-W07 outside-12: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-13: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-13: input touchscreen swipe 1752 1248 1752 1248 60
+A-W07 outside-13: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 1752 1248 1752 1248 60
+A-W07 outside-13: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-13: input touchscreen swipe 806 888 806 888 60
+A-W07 outside-13: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 344 888 344 888 60
+A-W07 outside-13: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-13: input touchscreen swipe 806 888 806 888 60
+A-W07 outside-13: input touchscreen swipe 690 1069 690 1069 60
+A-W07 outside-13: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 230 1069 230 1069 60
+A-W07 outside-13: input touchscreen swipe 806 888 806 888 60
+A-W07 outside-13: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 1382 1069 1382 1069 60
+A-W07 outside-13: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-13: input touchscreen swipe 806 888 806 888 60
+A-W07 outside-13: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-13: input touchscreen swipe 1522 1248 1522 1248 60
+A-W07 outside-13: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-13: input touchscreen swipe 344 888 344 888 60
+A-W07 outside-13: input touchscreen swipe 1280 1423 1280 1423 60
+A-W07 outside-14: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-15: input touchscreen swipe 230 1069 230 1069 60
+A-W07 outside-16: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-16: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-16: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-16: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-17: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-17: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-18: screen end
+A-W07 outside-19: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-20: input touchscreen swipe 1630 510 1630 510 90
+A-W07 outside-21: input touchscreen swipe 114 888 114 888 60
+A-W07 outside-21: input touchscreen swipe 1496 888 1496 888 60
+A-W07 outside-22: input touchscreen swipe 1726 888 1726 888 60
+A-W07 outside-22: input touchscreen swipe 830 1248 830 1248 60
+A-W07 outside-22: input touchscreen swipe 1842 1069 1842 1069 60
+A-W07 outside-23: input touchscreen swipe 1270 586 1270 586 90
+A-W07 outside-24: input touchscreen swipe 2072 1069 2072 1069 60
+A-W07 outside-24: input touchscreen swipe 230 1069 230 1069 60
+A-W07 outside-24: input touchscreen swipe 2188 888 2188 888 60
+A-W07 outside-25: input touchscreen swipe 1036 888 1036 888 60
+A-W07 outside-25: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-25: input touchscreen swipe 2188 888 2188 888 60
+A-W07 outside-26: screen other-device
+A-W07 outside-27: input keyevent 4
+A-W07 outside-28: input touchscreen swipe 2260 846 2260 846 90
+A-W07 outside-29: input touchscreen swipe 230 1069 230 1069 60
+A-W07 outside-29: input touchscreen swipe 1522 1248 1522 1248 60
+A-W07 outside-29: input touchscreen swipe 690 1069 690 1069 60
+A-W07 outside-30: screen notes
+A-W07 outside-31: input touchscreen swipe 800 226 800 226 90
+A-W07 outside-32: screen back-in-the-text
+A-W07 outside-33: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-34: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-34: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-35: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-36: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-36: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-37: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-38: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-38: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-39: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-40: input touchscreen swipe 1726 888 1726 888 60
+A-W07 outside-40: input touchscreen swipe 1522 1248 1522 1248 60
+A-W07 outside-41: screen script
+A-W07 outside-42: input touchscreen swipe 1036 888 1036 888 60
+A-W07 outside-43: input touchscreen swipe 932 624 932 624 90
+A-W07 outside-44: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-45: input touchscreen swipe 1726 888 1726 888 60
+A-W07 outside-45: input touchscreen swipe 1522 1248 1522 1248 60
+A-W07 outside-45: input touchscreen swipe 1036 888 1036 888 60
+A-W07 outside-46: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-47: input touchscreen swipe 956 128 956 128 90
+A-W07 outside-48: input touchscreen swipe 2072 1069 2072 1069 60
+A-W07 outside-48: input touchscreen swipe 1726 888 1726 888 60
+A-W07 outside-48: input touchscreen swipe 1150 1069 1150 1069 60
+A-W07 outside-49: screen quick-search
+A-W07 outside-50: input touchscreen swipe 1382 1069 1382 1069 60
+A-W07 outside-50: input touchscreen swipe 1036 888 1036 888 60
+A-W07 outside-50: input touchscreen swipe 1382 1069 1382 1069 60
+A-W07 outside-50: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-50: input touchscreen swipe 1496 888 1496 888 60
+A-W07 outside-50: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-50: input touchscreen swipe 574 888 574 888 60
+A-W07 outside-51: input touchscreen swipe 1064 226 1064 226 90
+A-W07 outside-52: screen found
+A-W07 outside-53: input touchscreen swipe 1230 1234 1230 1234 90
+A-W07 outside-54: screen low
+A-W07 outside-55: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-55: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-55: input touchscreen swipe 2374 1064 2374 1064 60
+A-W07 outside-56: input touchscreen swipe 460 1069 460 1069 60
+A-W07 outside-56: input touchscreen swipe 1958 888 1958 888 60
+A-W07 outside-57: input keyevent 4
+A-W07 outside-58: input touchscreen swipe 2260 846 2260 846 90
+A-W07 outside-59: input touchscreen swipe 270 402 270 402 90
+A-W07 outside-60: screen binder
+A-W07 outside-61: ime off
+A-W15 outside-1: ime on
+A-W15 outside-1: rotate 0
+A-W15 outside-2: rotate 0
+A-W15 outside-3: screen series-start-finger-wide
+A-W15 outside-4: input text salt
+A-W15 outside-4: input keyevent 62
+A-W15 outside-4: input text roads
+A-W15 outside-5: screen series-books-finger-wide
+A-W15 outside-6: screen series-sheet-finger-wide
+A-W15 outside-7: input text lost
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text her
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text left
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text arm
+A-W15 outside-8: screen series-adds-finger-wide
+A-W15 outside-9: screen series-join-finger-wide
+A-W15 outside-10: screen series-join-list-finger-wide
+A-W15 outside-11: screen series-both-finger-wide
+A-W15 outside-12: rotate 1
+A-W15 outside-13: screen series-start-pen-upright
+A-W15 outside-14: input text salt
+A-W15 outside-14: input keyevent 62
+A-W15 outside-14: input text roads
+A-W15 outside-15: screen series-books-pen-upright
+A-W15 outside-16: screen series-sheet-pen-upright
+A-W15 outside-17: input text lost
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text her
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text left
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text arm
+A-W15 outside-18: screen series-adds-pen-upright
+A-W15 outside-19: screen series-join-pen-upright
+A-W15 outside-20: screen series-join-list-pen-upright
+A-W15 outside-21: screen series-both-pen-upright
+A-W15 outside-22: rotate 0
+A-W15 outside-22: ime off

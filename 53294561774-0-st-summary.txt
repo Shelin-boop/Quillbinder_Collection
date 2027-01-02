@@ -1,0 +1,20 @@
+commit: ef5f6d1d0bedec1d46c129ed0211cbfc48b507d4; shard 0 of 1; profile full; cases named: A-W07 A-W15
+disk: 102G free
+system image: rc=0, system-images;android-36;default;x86_64 (0 min)
+emulator: booted=1, drawing swiftshader_indirect (1 min)
+the freezer of cached apps: not shown
+device: Android 16 (API 36), screen Physical size: 1920x1200 
+install: rc=0, Success; the app's own folder: there
+the app's library folder: 55 files; the launcher: -rwxr-xr-x 1 system system 66104 1981-01-01 01:01 /data/app/~~gSIzA2qgMdttnFb6omYAOw==/io.github.shelin_boop.quillbinder
+the test files on the tablet: 51 of 51
+parts on the tablet: engines media-playback.qbpkg speech-transcription.qbpkg 
+the list of cases: ended, 402 cases (1 min)
+fixtures: ended, fixtures made (2 min)
+list=A-W07,A-W15
+clean  A-W07  Words on the on-screen keyboard: marked, written, undone, deleted, while another device writes; a script's list and the quick search  (passed 64; 216 s)
+FAILED  A-W15  The world of a series with a finger and a pen, wide and upright (German): a series started with a title from the on-screen keyboard, the mark beside a field and its menu, what a book adds typed into the sheet, a second book joins  (passed 112, failed 2, in the check afterwards ended: failed 0; 122 s)
+cases of this run: 2 run, 1 clean, 1 with failed checks, 0 stopped at their time limit, 0 ended early, 0 skipped, 0 left over (8 min)
+cases failed: A-W15
+failed=1
+ended=2
+result: done
