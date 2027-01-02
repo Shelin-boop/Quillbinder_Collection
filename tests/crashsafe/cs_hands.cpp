@@ -5461,7 +5461,7 @@ void caseAW17()
 
 // ================================================================ A-W18 documents dragged
 // (Android 0.116.0) With a finger and with a pen: a chapter is dragged onto another one in the binder, and a card to the first place of the corkboard. Before
-// them lines of plain lists, in a window of the test's own: what Qt and Android do without the program. With the pen a word of a text, too. And what another
+// them lines of plain lists, in a window of the test's own: what Qt and Android do without the program. And a word of a text, which has to be there once afterwards. And what another
 // app takes stays here: Android says only that it was taken, and Qt made "moved" of that (DragRepair.java).
 namespace {
 // a list whose lines go along, as the program's own lists of this kind: after a "move" the view takes the line out
@@ -5636,8 +5636,8 @@ void caseAW18()
         }
         settle(600);
 
-        // (a finger that rests on a text that one can type in chooses the word under it, which is Android's own: the pen drags the words)
-        if (tool == Tool::Pen) {
+        // (a finger that rests on chosen words takes them along; when it rests a little longer, Android chooses the word under it first: here the same one)
+        {
             step(who + QStringLiteral("words of a text"));
             BinderItem *chapter = p->item(ids.first());
             TextEditor *e = showDoc(w, chapter);
