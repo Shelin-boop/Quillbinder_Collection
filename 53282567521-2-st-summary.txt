@@ -1,0 +1,51 @@
+commit: 7964b0fcf4e09b82920e6947648690f78ccfd202; shard 2 of 6; suites named: none
+list=m8,m9,fixes,v018,v021,v0211,v0212,v0403,v0603,v0604,v0605,v0611,v064,v0812,v0813,v0900,v0910,v0911,v0930b,v0930c,v0930d,v0931,v0940a,v0950a,v0950c,v0950d,v0990c,v0990g,v0990o,v0100a,v0100b,v0100f,v0100k,v0100n,v0100s,v0100t,v0100u,ls1,ls2,ls3,ls5,ls6,ls7,ls9,ls10,lsroute,fuzz,welcdark,mmfmt,notesplain,qb_tests,v017,v0990k,v0100o,v0602,saveas,v0940d,v0990f,ls8,v0601,v0901,v0940c,m7,m13,v0811,v0930f,v0940e,v0930e,v0641,v0642,v0950b,v0990j,v062,m6,v0920,ui,v020,v0402,mmoverview,sticky,wan1,wan2,wan3,v0108a,v0108b,v0109a,v0109b,v0109c,v1000a,v1000b,v1100a,v1100t,v1100z,storyarc,translator,v0106c,v0106d,v0102a,v0103a,v0104a,v0105a,v0105b,v0106a,v0106b,v0106w,m11,v019,v0100x,v0950f,v0950g,ls4,v0650,v0990d,v0990e,v0100p,v0810,v0903,v0930,audit1,v0100c,v0100i,v0100j,v0990n,v0990b,v060,v0100e,v0100h,v0100r,v0700,v0902,v0904,v0913,w2,w3,v040,v050,v0940b,v0401,m10,m12,v061,v0100g,v0100l,v0990h,v0990m,w4c,m14,v0990l,v0111r,v0111q,v0111b,v0111f,v0111i,v1101l,v0112n,v0112p,v0112h,v0112r,v0112b,v0112g,v0113k,v0113u,v0113c,v0113d,v0113s,v0114t,v0114c,v0114s,v0114r,v0114b,v0114e,v0114a,v0114o,v0114f,v0115b,v0115k,v0115a,v0115t,v0115j,v0116s,v0116r,v0116w,v0116g,v0116t,v0116a,v0116e
+system image: rc=0, system-images;android-36;google_apis;x86_64 (1 min)
+emulator: booted=1 (2 min)
+device: Android 16 (API 36)
+install: rc=0, Success
+source on the tablet: 97M (3 min)
+add-on packages on the tablet: 6
+test tools on the tablet: 3
+whisper.cpp's test models on the tablet: 3 (96ec4d9823e9d0211944172da35f9f29134af990)
+the speech sample on the tablet: jfk.wav
+fonts on the tablet: 54 of 54
+the freezer of cached apps: not shown
+test relay for wan1 to wan3 and v0115a: {"url":"https://10.0.2.2:35561","pin":"23258cd91572cac23fb40b11e703d46503f7d233a419ec10ba2417134d1df1a7","secret":"bdc360a1e95ee7b192a1013f078cc04a9af3c07cd2b8c0e8a6d1d758be750ecb","quic_port":55925,"control_port":35389}
+fixes rc=0 pass=35 fail=0 time=38s 0 failure(s) 
+v0603 rc=0 pass=36 fail=0 time=20s 0 failure(s) 
+v0813 rc=0 pass=99 fail=0 time=10s 0 failure(s) 
+v0930d rc=0 pass=104 fail=0 time=35s 0 failure(s) 
+v0990c rc=0 pass=33 fail=0 time=13s 0 failure(s) 
+v0100k rc=0 pass=38 fail=0 time=4s 0 failure(s) 
+ls2 rc=0 pass=90 fail=0 time=4s 0 failure(s) 
+ls10 rc=0 pass=141 fail=0 time=82s 0 failure(s) 
+qb_tests rc=0 pass=370 fail=0 time=7s 0 failure(s) 
+v0940d rc=0 pass=81 fail=0 time=32s 0 failure(s) 
+m7 rc=0 pass=52 fail=0 time=55s 0 failure(s) 
+v0641 rc=0 pass=27 fail=0 time=513s 0 failure(s) 
+v0920 rc=0 pass=77 fail=0 time=34s 0 failure(s) 
+wan1 rc=0 pass=33 fail=0 time=13s 0 failure(s) 
+v0109b rc=0 pass=34 fail=0 time=13s 0 failure(s) 
+v1100z rc=0 pass=49 fail=0 time=19s 0 failure(s) 
+v0103a rc=0 pass=57 fail=0 time=23s 0 failure(s) 
+v0106w rc=0 pass=32 fail=0 time=7s 0 failure(s) 
+ls4 rc=0 pass=316 fail=0 time=16s 0 failure(s) 
+v0903 rc=0 pass=38 fail=0 time=37s 0 failure(s) 
+v0990n rc=0 pass=131 fail=0 time=31s 0 failure(s) 
+v0700 rc=0 pass=61 fail=0 time=65s 0 failure(s) 
+v040 rc=0 pass=51 fail=0 time=31s 0 failure(s) 
+v061 rc=0 pass=66 fail=0 time=26s 0 failure(s) 
+m14 rc=0 pass=64 fail=0 time=34s 0 failure(s) 
+v0111i rc=0 pass=53 fail=0 time=28s 0 failure(s) 
+v0112b rc=0 pass=42 fail=0 time=31s 0 failure(s) 
+v0113s rc=0 pass=316 fail=0 time=299s 0 failure(s) 
+v0114e rc=0 pass=65 fail=0 time=16s 0 failure(s) 
+v0115a rc=0 pass=52 fail=0 time=31s 0 failure(s) 
+v0116g rc=0 pass=105 fail=0 time=41s 0 failure(s) 
+suites: 31 run, 0 failed: none
+failed=0
+the test machine's tools for the suites: 5 call(s), 0
+0 with an exit code
+ended=31
+result: done
