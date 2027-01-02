@@ -4975,7 +4975,14 @@ void caseAW15()
         {
             NextWindow join(QStringLiteral("seriesDialog"), [&](QDialog *d) {
                 auto *known = d->findChild<QComboBox *>(QStringLiteral("seriesKnown"));
-                check(known && known->isVisible() && known->count() >= 1, who + QStringLiteral("the series that this tablet knows is offered"));
+                // (in the second round the tablet knows the series of the first one, too, and the list has no order that one could count on)
+                int at = -1;
+                for (int i = 0; known && i < known->count(); ++i)
+                    if (QFileInfo(known->itemData(i).toString()).canonicalFilePath() == QFileInfo(first[way]).canonicalFilePath())
+                        at = i;
+                check(known && known->isVisible() && at >= 0, who + QStringLiteral("the series that this tablet knows is offered"), known ? known->currentText() : QString());
+                if (at >= 0)
+                    known->setCurrentIndex(at);
                 r.picture("series-join");
                 // (the second window opens while the tap on the first one is still waited for, and holds it until it is closed)
                 NextWindow list(QStringLiteral("seriesJoin"), [&](QDialog *j) {
