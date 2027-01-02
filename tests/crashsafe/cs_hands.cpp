@@ -4978,7 +4978,7 @@ void caseAW15()
                 // (in the second round the tablet knows the series of the first one, too, and the list has no order that one could count on)
                 int at = -1;
                 for (int i = 0; known && i < known->count(); ++i)
-                    if (QFileInfo(known->itemData(i).toString()).canonicalFilePath() == QFileInfo(first[way]).canonicalFilePath())
+                    if (QFileInfo(known->itemData(i).toString()).canonicalFilePath() == QFileInfo(QFileInfo(first[way]).absolutePath()).canonicalFilePath())
                         at = i;
                 check(known && known->isVisible() && at >= 0, who + QStringLiteral("the series that this tablet knows is offered"), known ? known->currentText() : QString());
                 if (at >= 0)
