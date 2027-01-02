@@ -7,6 +7,7 @@
 #include "core/crypto/Vault.h"
 #include "core/PathSafety.h"
 
+#include <QRandomGenerator>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QDir>
@@ -321,13 +322,13 @@ bool isPart(const QString &path)
         && Board::partOf(path.section(QLatin1Char('/'), 1, 1), &part);
 }
 
-QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other)
+QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other, const QByteArray &before)
 {
     const QJsonDocument a = QJsonDocument::fromJson(standing), b = QJsonDocument::fromJson(other);
     if (!a.isObject() || !b.isObject())
         return QByteArray();
     bool clash = false;
-    const QJsonObject both = joined(QJsonObject(), b.object(), a.object(), &clash);
+    const QJsonObject both = joined(QJsonDocument::fromJson(before).object(), b.object(), a.object(), &clash);
     if (clash)
         return QByteArray();
     return both == a.object() ? standing : QJsonDocument(both).toJson(QJsonDocument::Compact);
@@ -349,7 +350,17 @@ void Board::readAgain(const QStringList &files, bool own)
             continue; // (a file that cannot be read leaves what is here)
         const QJsonObject base = m_known.value(file), mine = m_files.value(file);
         if (own) { // (what was changed here since is on its way)
-            m_known.insert(file, theirs);
+            // The word of this window's own change can come when another device's, made from it, is in the folder already. What that one added
+            // is told next; known is what this window wrote. (Else the addition looked like something that was removed here, and it was removed
+            // on every device.)
+            QList<QJsonObject> sent = m_sent.take(file);
+            const qsizetype at = sent.indexOf(theirs);
+            if (at >= 0 || theirs == mine)
+                m_known.insert(file, theirs);
+            else if (!sent.isEmpty())
+                m_known.insert(file, sent.constFirst());
+            if (sent.size() > qMax<qsizetype>(at, 0) + 1)
+                m_sent.insert(file, sent.mid(qMax<qsizetype>(at, 0) + 1));
             continue;
         }
         bool clash = false;
@@ -364,6 +375,7 @@ void Board::readAgain(const QStringList &files, bool own)
         if (clash && m_dirty.contains(file))
             flush();
         m_known.insert(file, theirs);
+        m_sent.remove(file); // (made before this one: the host brings both together, and tells it like a change of another device)
         if (both != mine) {
             apply(file, both);
             parts.insert(int(part));
@@ -375,9 +387,10 @@ void Board::readAgain(const QStringList &files, bool own)
             again = true;
         }
     }
-    if (again)
+    if (again) {
         noteDirty();
-    else if (m_dirty.isEmpty())
+        m_write.start(300 + QRandomGenerator::global()->bounded(500)); // (not in step with the answers of the host: a change that comes before one is refused)
+    } else if (m_dirty.isEmpty())
         m_project->setUnsavedExtra(QStringLiteral("story"), QString(), false);
     for (int p : std::as_const(parts))
         emit changed(Part(p));
@@ -654,6 +667,8 @@ bool Board::flush(QString *error)
             QJsonObject there; // (in a shared project the file comes into the folder with the host's answer)
             if (!o.isEmpty() ? readJson(full, &there) && there == o : !QFileInfo::exists(full))
                 m_known.insert(file, o);
+            if (m_project->isFollower())
+                m_sent[file] << o;
         }
     }
     m_project->setUnsavedExtra(QStringLiteral("story"), S::tr("Story (plot grid, timeline, who appears where)"), !m_dirty.isEmpty());
@@ -714,6 +729,7 @@ void Board::forget(const QString &document)
             continue;
         apply(file, QJsonObject());
         m_known.remove(file);
+        m_sent.remove(file);
         m_dirty.remove(file);
     }
     if (m_project && m_dirty.isEmpty())

@@ -173,6 +173,8 @@ static void window(const QString &W)
         check(start->isEnabled(), QS("With a title it can start"));
         QTest::mouseClick(start, Qt::LeftButton);
         check(w.project()->objects()->world()->active() && w.project()->objects()->world()->sharedCount() == 6, QS("The series begins with this book and its six sheets"));
+        auto *title = d.findChild<QLineEdit *>(QS("seriesTitle")); // (the page comes with the focus in this field)
+        check(title && title->text() == QS("The Salt Roads"), QS("The window shows the title of the series at once"), title ? title->text() : QString());
     }
     a.open(ia);
     b.w()->join(series::readBook(a.folder()), QS("Ash and Lantern"), 2, {}, {}, b.w()->planJoin(series::readBook(a.folder())).fresh);

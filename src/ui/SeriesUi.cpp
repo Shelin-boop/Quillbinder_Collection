@@ -1087,7 +1087,7 @@ void SeriesDialog::refresh()
         fillKnown();
     } else if (s == S::Active) {
         m_loading = true;
-        if (!m_title->hasFocus())
+        if (m_title->text() != w->title() && (!m_title->hasFocus() || !m_title->isModified())) // (the field gets the focus with the page: only what is being typed stays)
             m_title->setText(w->title());
         m_newOnes->setChecked(w->newOnesShared());
         m_loading = false;

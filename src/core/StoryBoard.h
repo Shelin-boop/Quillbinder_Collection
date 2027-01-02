@@ -91,7 +91,8 @@ QString noteOfBoth(const QString &before, const QString &mine, const QString &no
 bool isPart(const QString &path);
 // The one file with everything of both: both notes of a cell, the places and names of both; a mark, a color and a place in the row as `standing`
 // has them. Empty: the writer is asked (two names of one plot line, two times of one scene), or one of the two is damaged.
-QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other);
+// `before`: what both were made from, where that is known: then what only one of the two changed is what that one made of it.
+QByteArray mergeFiles(const QByteArray &standing, const QByteArray &other, const QByteArray &before = {});
 // ... and for that question: what the file says, a line for each thing (`folder`: the project's, for the calendar), and what it is called
 QString wordsOfFile(const QString &folder, const QString &path, const QByteArray &bytes);
 QString titleOfFile(const Project *project, const QString &path);
@@ -196,6 +197,7 @@ private:
     bool m_loaded[3] = {false, false, false};
     QHash<QString, QJsonObject> m_files; // path below the project -> its content
     QHash<QString, QJsonObject> m_known; // ... as it lies in the folder, as far as this window knows
+    QHash<QString, QList<QJsonObject>> m_sent; // ... and what it wrote that the host has not told of yet, the oldest first (shared projects)
     QSet<QString> m_dirty;
     QStringList m_taken; // copies of a sync program whose notes are in the board now
     QHash<QString, QHash<QString, Mark>> m_marks; // scene -> object -> mark

@@ -780,8 +780,16 @@ static void testUnlike(const QString &tmp)
         check(s->ready(60000) && !s->same(), QS("(the program is updated, and the two have other files without knowing it)"));
     };
     // hands the hosting over as a host does by itself each minute: the first try finds the other files, the next one goes through
+    // (begun when the other device follows this one: right after a handover that one still counts as the host for a moment, and what is asked of it
+    // then goes with its old connection. The test took it for the host that it should become, and waited for what nobody did)
+    const auto follows = [&](Dev &d) {
+        const ClientSession *c = d.svc->clientSession(s->uuid);
+        return !d.svc->isHosting(s->uuid) && c && !c->isLoopback() && c->state() == ClientSession::State::Ready;
+    };
     const auto handedOver = [&](Dev &from, Dev &to) {
         for (int i = 0; i < 2; ++i) {
+            if (!waitFor([&] { return from.svc->isHosting(s->uuid) && follows(to); }, 60000))
+                return false;
             if (!waitFor([&] { return from.svc->transferHosting(s->uuid, to.deviceId(), &why); }, 30000))
                 return false;
             const auto before = from.notices.size();

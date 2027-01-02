@@ -175,6 +175,15 @@ static void testSides(const QString &tmp)
     signalTo(*w.n.s.proc, SIGSTOP); // (no connection to the server: it hears nothing any more)
     write(host, hostFolder, w.doc, QS("The harbor was empty. Here the keeper waits."));
     write(host, hostFolder, w.doc2, QS("The second chapter, and more of it."));
+    // (on its drive: in the document, or in the outbox. What was handed over a few milliseconds ago is on no drive yet when the power goes)
+    const auto kept = [&] {
+        if (readAll(hostFolder + QS("/content/") + w.doc2 + QS("/text.md")).contains("and more of it"))
+            return true;
+        const QDir box(hostFolder + QS("/livesync-local/outbox"));
+        const QStringList waiting = box.entryList({QS("*.json")}, QDir::Files);
+        return std::any_of(waiting.begin(), waiting.end(), [&](const QString &f) { return readAll(box.filePath(f)).contains(w.doc2.toUtf8()); });
+    };
+    check(waitFor(kept), QS("(both are on its drive)"));
     powerOff(host);
     signalTo(*w.n.s.proc, SIGCONT);
     check(w.n.hosts(w.title, 60000), QS("that device wrote on without a connection and is switched off; the server hosts the project"), [&] { return w.n.says(); });
