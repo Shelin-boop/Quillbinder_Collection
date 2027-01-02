@@ -20,9 +20,9 @@ Non-cacheable compilations            0
 Non-cacheable calls                   0
 Non-compilation calls                 0
 Unsupported compiler calls            0
-Average cache write               0.683 s
-Average compiler                  7.329 s
-Average cache read hit            0.237 s
+Average cache write               0.294 s
+Average compiler                  7.757 s
+Average cache read hit            0.107 s
 Failed distributed compilations       0
 Cache location                  ghac, name: 7a10ff1d14645a81398db08e23e76abcadb42c817894a7f5280ae42ffa940b5e, prefix: /sccache/
 Base directories                (none)
