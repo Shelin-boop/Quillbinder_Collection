@@ -1,10 +1,10 @@
-commit: 7964b0fcf4e09b82920e6947648690f78ccfd202
-qbwan: rc=0, library: libqbwan.so (13924 KiB) version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (7 min)
-qbvoice: rc=0, library: libqbvoice.so (7968 KiB) version: qbvoice 1.0.0 (ptts 0.8.4, rustc 1.97.0) (8 min)
-packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-f626; aiengine no pack pinned for aiengine-x86_64 (reci; args: hunspell -DQB_ANDROID_OPENSSL=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.openssl/x86_64 -DQB_CRYPTO_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.crypto/x86_64 -DQB_QBVOICE_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbvoice/x86_64; dictionaries: 5 (8 min)
-configure: rc=0 (8 min)
-build: rc=0, error lines 0, failed files 0 (10 min)
-apk: rc=0, build-android-st-x86_64/tests/android/android-build/qb_system_test.apk (11 min)
+commit: ef5f6d1d0bedec1d46c129ed0211cbfc48b507d4
+qbwan: rc=0, library: libqbwan.so (13924 KiB) version: qbwan 1.0.0 (iroh 1.6.0, rustc 1.97.0) (5 min)
+qbvoice: rc=0, library: libqbvoice.so (7968 KiB) version: qbvoice 1.0.0 (ptts 0.8.4, rustc 1.97.0) (6 min)
+packs: hunspell from the pack hunspell-x86_64-android-98; openssl from the pack openssl-x86_64-android-a37; crypto from the pack crypto-x86_64-android-f626; aiengine no pack pinned for aiengine-x86_64 (reci; args: hunspell -DQB_ANDROID_OPENSSL=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.openssl/x86_64 -DQB_CRYPTO_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.crypto/x86_64 -DQB_QBVOICE_DIR=/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/.qbvoice/x86_64; dictionaries: 5 (6 min)
+configure: rc=0 (6 min)
+build: rc=0, error lines 0, failed files 0 (7 min)
+apk: rc=0, build-android-st-x86_64/tests/android/android-build/build/outputs/apk/release/android-build-release-signed.apk (8 min)
 test program: qb-system-test.apk 63590534 bytes
 speech transcription: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/speech-transcription.qbpkg 524146 bytes (jfk.wa
 media playback: rc=0, package: /home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/media-playback.qbpkg 61049 bytes
