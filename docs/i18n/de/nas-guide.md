@@ -76,7 +76,7 @@ Wenn das NAS meldet, dass es das Image nicht holen kann, oder wenn Ihr NAS keine
 
 Sie können das Image als Datei auf das NAS bringen.
 
-1. Öffnen Sie auf Ihrem Computer die [Download-Seite von {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Laden Sie dort unter **Servers** die Datei `quillbinder-server-<Version>-docker-image.tar.gz` herunter. Entpacken Sie sie nicht.
+1. Öffnen Sie auf Ihrem Computer die [Download-Seite von {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Laden Sie dort unter **Servers** die Datei `Quillbinder-<Version>-Linux-NAS-Server.tar.gz` herunter. Entpacken Sie sie nicht.
 2. **Kopieren Sie diese Datei in einen Ordner auf dem NAS,** zum Beispiel in den Ordner `quillbinder`, den Sie angelegt haben. Diesen Schritt übersieht man leicht: Die Docker-App kann nur Dateien auswählen, die auf dem NAS liegen, keine Dateien auf Ihrem Computer.
 3. Wählen Sie in der Docker-App **Image** und dort die Schaltfläche zum Importieren (sie kann in Ihrer Version anders heißen, zum Beispiel „Importieren“, „Hinzufügen“ oder „Lokal“). Wählen Sie die Datei auf dem NAS. Der Import dauert einen Moment; danach steht `ghcr.io/shelin-boop/quillbinder-server` in der Liste.
 4. Gehen Sie zurück zu 2.4 und drücken Sie auf **Bereitstellen**. Das NAS nimmt jetzt das Image, das schon da ist. Die Datei kann danach gelöscht werden.
@@ -111,7 +111,7 @@ Ein eingelassenes Gerät kann jedes Projekt auf dem Server öffnen und ändern, 
 
 Von da an hostet der Server das Projekt. Sie schreiben weiter wie bisher, und dafür muss keines Ihrer anderen Geräte eingeschaltet sein. Projekte im Format von Scrivener können nicht auf einen Server gelegt werden; speichern Sie sie zuerst als Projekt von {{APP}}.
 
-Solange der Server ausgeschaltet ist oder aktualisiert wird, hostet eines Ihrer Geräte das Projekt. Der Server bekommt es von selbst zurück, etwa eine Minute nachdem er wieder da ist, oder sofort, wenn Sie {{APP}} auf diesem Gerät schließen.
+Der Server ist der Haupt-Host jedes Projekts, das auf ihm liegt. Solange er ausgeschaltet ist oder aktualisiert wird, springt eines Ihrer Geräte ein. Wenige Sekunden nachdem der Server wieder da ist, bekommt er das Projekt von selbst zurück, in der nächsten kurzen Schreibpause; Sie müssen nichts schließen, und kein anderes Gerät muss eingeschaltet sein. Wurde das eingesprungene Gerät ausgeschaltet oder ist es im Ruhezustand, übernimmt der Server nach zwei Minuten. Soll ein anderes Gerät ein Projekt auf Dauer hosten, wählen Sie **Hosting übertragen...** auf der Seite des Servers.
 
 ### 3.3 Das Projekt auf einem anderen Gerät öffnen
 

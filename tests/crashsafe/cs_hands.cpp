@@ -16,11 +16,16 @@
 #include "cs_plat.h"
 
 #include "android/Mobile.h"
+#include "compile/PageBook.h"
 #include "core/Backup.h"
 #include "core/DocumentStore.h"
 #include "core/FontFile.h"
+#include "core/Objects.h"
 #include "core/PrintSettings.h"
 #include "core/ProjectPapers.h"
+#include "core/RevisionMarks.h"
+#include "core/Series.h"
+#include "core/StoryBoard.h"
 #include "core/collab/Reconcile.h"
 #include "core/crypto/KeyFolder.h"
 #include "core/crypto/OpenPgp.h"
@@ -39,8 +44,10 @@
 #include "ui/LiveSyncUi.h"
 #include "ui/MainWindow.h"
 #include "ui/OptionsDialog.h"
+#include "ui/ObjectsUi.h"
 #include "ui/Outliner.h"
 #include "ui/PageDialogs.h"
+#include "ui/PenInput.h"
 #include "ui/PrintDialogs.h"
 #include "ui/ProjectCheckDialog.h"
 #include "ui/ProjectFontsDialog.h"
@@ -48,7 +55,13 @@
 #include "ui/PutOnServerDialog.h"
 #include "ui/QuestionsDialog.h"
 #include "ui/RecoverySheet.h"
+#include "ui/RevisionList.h"
+#include "ui/RevisionPages.h"
+#include "ui/RevisionWindow.h"
+#include "ui/SeriesUi.h"
 #include "ui/StartDialog.h"
+#include "ui/StoryPages.h"
+#include "ui/StoryWindow.h"
 #include "ui/StyleDialogs.h"
 #include "ui/TextColumnView.h"
 #include "ui/TextEditor.h"
@@ -69,6 +82,7 @@
 #include <QDesktopServices>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QDrag>
 #include <QElapsedTimer>
 #include <QFileDialog>
 #include <QFontDialog>
@@ -93,6 +107,7 @@
 #include <QPointer>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -103,6 +118,7 @@
 #include <QStyleOptionSlider>
 #include <QStyleOptionSpinBox>
 #include <QTabBar>
+#include <QTabWidget>
 #include <QTextBlock>
 #include <QTextBrowser>
 #include <QTextCursor>
@@ -321,6 +337,48 @@ public:
     {
         if (m_tool == Tool::Pen)
             plat::droid::mouse({QStringLiteral("stroke pen hx 30 2 2")});
+    }
+
+    // (0.116.0) goes down at the first point, along the others, and up at the last one: a page turned, a passage marked, a few letters by hand. No hand
+    // draws a straight line: it strays by up to `stray`
+    void draw(QWidget *w, const QList<QPointF> &points, int ms, double stray = 1)
+    {
+        if (gone(w) || points.size() < 2)
+            return;
+        QList<QPointF> way{points.first()};
+        for (int i = 1; i < points.size(); ++i) {
+            for (int k = 1; k < 4; ++k)
+                way << points[i - 1] + (points[i] - points[i - 1]) * (k / 4.0) + QPointF(0, qBound(-stray, gauss(stray / 2), stray));
+            way << points[i];
+        }
+        m_way += QStringLiteral("draws from %1,%2 to %3,%4 in %5 ms; ").arg(way.first().x(), 0, 'f', 0).arg(way.first().y(), 0, 'f', 0).arg(way.last().x(), 0, 'f', 0).arg(way.last().y(), 0, 'f', 0).arg(ms);
+        QStringList steps = approach(w, way.first());
+        steps << stroke(w, QStringLiteral("du"), ms, way);
+        if (m_tool == Tool::Pen)
+            steps << stroke(w, QStringLiteral("h"), int(any(20, 90)), {way.last(), way.last() + QPointF(gauss(4), gauss(4))});
+        m_at = w->mapToGlobal(way.last());
+        m_pause = 800;
+        m_lastTap.start();
+        give(steps);
+        m_lastTap.start();
+    }
+
+    // (0.116.0) two fingers, whatever else the hand uses: from a and b to a2 and b2
+    void twoFingers(QWidget *w, const QPointF &a, const QPointF &b, const QPointF &a2, const QPointF &b2, int ms)
+    {
+        if (gone(w))
+            return;
+        const qreal r = w->devicePixelRatioF();
+        const QPoint origin = plat::droid::onScreen(w, QPoint(0, 0));
+        QString s = QStringLiteral("pinch %1").arg(ms);
+        for (const QPointF &p : {a, b, a2, b2}) {
+            const QPointF g = w->mapToGlobal(p) * r + QPointF(origin);
+            s += QStringLiteral(" %1 %2").arg(g.x(), 0, 'f', 1).arg(g.y(), 0, 'f', 1);
+        }
+        m_way += QStringLiteral("two fingers, from %1 to %2 apart; ").arg(QLineF(a, b).length(), 0, 'f', 0).arg(QLineF(a2, b2).length(), 0, 'f', 0);
+        m_at = w->mapToGlobal(b2);
+        m_lastTap.start();
+        give({s});
     }
 
 private:
@@ -1392,6 +1450,20 @@ private:
                 break;
             }
             control(d, kind, next);
+            // (2027-01-02, A-X01) What leads to the text brings the main window to the front, as it should: "Open" of a scene in the story's tables. The
+            // writer calls the window back from the menu; here it comes back by itself, or the next tap would go to the main window. Nothing else may
+            // put the main window before the one in use
+            if (d && d != m_w && d->isVisible() && !QApplication::activeModalWidget() && m_w->windowHandle()
+                && QGuiApplication::topLevelAt(d->geometry().center()) == m_w->windowHandle()) {
+                const QString by = QStringLiteral("%1 \"%2\"").arg(next.kind, next.name);
+                if (next.name == QLatin1String("Open") || next.kind == QLatin1String("row"))
+                    note(QStringLiteral("  %1: %2 goes to the text, the window is called back").arg(kind, by));
+                else
+                    fault(kind, QStringLiteral("after %1 the main window lies over it").arg(by));
+                d->raise();
+                d->activateWindow();
+                settle(300);
+            }
             // a window beside this one that does not hold the program (it may come a moment later): looked at and closed, or it would
             // lie over what comes next
             for (QWidget *top : QApplication::topLevelWidgets())
@@ -4576,6 +4648,1046 @@ void caseAW14()
     outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
     settle(1500);
     leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ the functions of 0.116.0, by hand
+namespace {
+bool keyboardOpen() { return QGuiApplication::inputMethod()->isVisible() && QGuiApplication::inputMethod()->keyboardRectangle().height() > 100; }
+void putKeyboardAway()
+{
+    QGuiApplication::inputMethod()->hide();
+    waitFor([] { return !keyboardOpen(); }, 5000);
+    settle(700);
+}
+
+// scrolled to, as the writer does it; what scrolls with a finger is A-T02's business
+void bringIntoView(QWidget *w)
+{
+    for (QWidget *p = w->parentWidget(); p; p = p->parentWidget())
+        if (auto *area = qobject_cast<QScrollArea *>(p))
+            area->ensureWidgetVisible(w, 8, 8);
+    settle(300);
+}
+
+// The round of a hand over the windows of one function: a finger, wide, in English, and a pen, upright, in German
+// What the program hears of a drag, which is Android's own since Qt 6.12: the finger or the pen is taken away from the window, the drag's own events come
+// in its place. For the words of a check that failed
+class DragWatch : public QObject
+{
+public:
+    DragWatch() { qApp->installEventFilter(this); }
+    void begin()
+    {
+        m_heard.clear();
+        m_n.clear();
+        m_t.start();
+    }
+    QString heard() const
+    {
+        QStringList l = m_heard;
+        for (const auto &[type, name] : kNames)
+            l << QStringLiteral("%1 %2").arg(name).arg(m_n.value(type));
+        return QStringLiteral("heard: ") + l.join(QLatin1String(", "));
+    }
+
+protected:
+    bool eventFilter(QObject *o, QEvent *e) override
+    {
+        const bool place = e->type() == QEvent::DragEnter || e->type() == QEvent::DragMove || e->type() == QEvent::Drop;
+        if (!o->isWindowType()) {
+            if (const auto *d = e->type() == QEvent::DeferredDelete ? qobject_cast<QDrag *>(o) : nullptr)
+                m_heard << QStringLiteral("a drag ended after %1 ms, at %2").arg(m_t.elapsed()).arg(d->target() ? QString::fromLatin1(d->target()->metaObject()->className()) : QStringLiteral("nothing"));
+            return false;
+        }
+        for (const auto &[type, name] : kNames)
+            if (e->type() == type && ((++m_n[type] == 1 && m_heard.size() < 12) || type == QEvent::Drop))
+                m_heard << QStringLiteral("%1 in %2%3 after %4 ms").arg(name, o->objectName(), place ? QStringLiteral(" at %1,%2").arg(qRound(static_cast<QDropEvent *>(e)->position().x())).arg(qRound(static_cast<QDropEvent *>(e)->position().y())) : QString()).arg(m_t.elapsed());
+        return false;
+    }
+
+private:
+    inline static const QList<std::pair<QEvent::Type, QString>> kNames{{QEvent::TouchBegin, QStringLiteral("touch")}, {QEvent::TouchCancel, QStringLiteral("touch taken away")}, {QEvent::TouchEnd, QStringLiteral("touch up")},
+                                                                       {QEvent::TabletPress, QStringLiteral("pen")}, {QEvent::TabletRelease, QStringLiteral("pen up")}, {QEvent::MouseButtonRelease, QStringLiteral("button up")},
+                                                                       {QEvent::DragEnter, QStringLiteral("enter")}, {QEvent::DragMove, QStringLiteral("move")}, {QEvent::DragLeave, QStringLiteral("leave")}, {QEvent::Drop, QStringLiteral("drop")}};
+    QHash<int, int> m_n;
+    QStringList m_heard;
+    QElapsedTimer m_t;
+};
+
+struct Round {
+    Hand hand;
+    QString who, tag;
+    QTranslator german, ofQt;
+    bool upright;
+    Round(Tool tool, bool up, quint32 seed, MainWindow *w) : hand(tool, seed), upright(up)
+    {
+        who = QStringLiteral("%1, %2: ").arg(nameOf(tool), up ? QStringLiteral("upright, German") : QStringLiteral("wide"));
+        tag = QStringLiteral("%1-%2").arg(nameOf(tool), up ? QStringLiteral("upright") : QStringLiteral("wide"));
+        if (up) {
+            check(german.load(QStringLiteral(":/translations/quillbinder_de.qm")) && ofQt.load(QStringLiteral(":/translations/qt_de.qm")), QStringLiteral("(the German texts are there)"));
+            QCoreApplication::installTranslator(&german);
+            QCoreApplication::installTranslator(&ofQt);
+        }
+        heartbeat();
+        outsideSteps({QStringLiteral("rotate %1").arg(up ? 1 : 0)}, 30000);
+        waitFor([w, up] { const QSize s = w->screen()->size(); return up ? s.height() > s.width() : s.width() > s.height(); }, 10000);
+        settle(2000);
+    }
+    ~Round()
+    {
+        settle(500);
+        hand.leave();
+        if (upright) {
+            QCoreApplication::removeTranslator(&german);
+            QCoreApplication::removeTranslator(&ofQt);
+        }
+    }
+    void picture(const char *name) { outsideSteps({QStringLiteral("screen %1-%2").arg(QLatin1String(name), tag)}, 60000); }
+    // Something is taken from one place to another one. (A finger rests before it takes something along; a pen and a mouse need not. A drag is Android's own,
+    // which takes over a finger or a pen that the system knows: one that the test gives to the window alone starts none, so Android's own command draws here)
+    DragWatch drag;
+    QString pull(QWidget *from, const QPoint &a, QWidget *to, const QPoint &b) { return pull(from, a, plat::droid::onScreen(to, to->mapToGlobal(b))); }
+    QString pull(QWidget *from, const QPoint &a, const QPoint &there) // (`there`: on the screen)
+    {
+        const QPoint at = plat::droid::onScreen(from, from->mapToGlobal(a));
+        drag.begin();
+        const bool drawn = outsideSteps({QStringLiteral("input %1 %2 %3 %4 %5 1800").arg(hand.tool() == Tool::Finger ? QStringLiteral("touchscreen draganddrop") : QStringLiteral("stylus swipe")).arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y())}, 30000);
+        return QStringLiteral("from %1,%2 to %3,%4%5; ").arg(at.x()).arg(at.y()).arg(there.x()).arg(there.y()).arg(drawn ? QString() : QStringLiteral(" (not drawn)"));
+    }
+    void whole(QWidget *d, const QString &what)
+    {
+        QStringList bad;
+        waitFor([&] { bad = notWhole(d); return bad.isEmpty(); }, 5000);
+        check(bad.isEmpty(), who + what + QStringLiteral(" is wholly on the screen, nothing cut off"), bad.mid(0, 6).join(QLatin1String("; ")));
+        check(!keyboardOpen(), who + QStringLiteral("... and no keyboard has come up by itself"));
+    }
+    void tap(QWidget *b, const QRect &r, const QString &name)
+    {
+        hand.begin(tag + QLatin1Char(' ') + name);
+        hand.tap(b, r);
+    }
+    // a button of a window, by its name
+    bool press(QWidget *in, const char *name)
+    {
+        auto *b = in->findChild<QAbstractButton *>(QLatin1String(name));
+        const bool there = b && b->isVisible() && b->isEnabled();
+        check(there, who + QStringLiteral("(the button %1 is there and can be pressed)").arg(QLatin1String(name)));
+        if (!there)
+            return false;
+        bringIntoView(b);
+        const QPointer<QAbstractButton> still(b);
+        const QObject guard;
+        bool clicked = false;
+        QObject::connect(b, &QAbstractButton::clicked, &guard, [&] { clicked = true; });
+        // (a choice and a tick take a tap on their mark or their words, not beside them: the row goes on behind the words)
+        const bool words = qobject_cast<QRadioButton *>(b) || qobject_cast<QCheckBox *>(b);
+        tap(b, words ? QRect(0, 0, qMin(b->width(), b->sizeHint().width()), b->height()) : b->rect(), QLatin1String(name));
+        const bool ok = waitFor([&] { return clicked || !still; }, 2500);
+        check(ok, who + QStringLiteral("... and a tap presses it"), hand.way());
+        return ok;
+    }
+    // Words typed with the on-screen keyboard into a field (small letters, digits, and spaces: the script takes no others). `in`: what shows the letters
+    void type(QWidget *field, QWidget *in, const QStringList &words, const std::function<QString()> &textNow, const QString &what)
+    {
+        bringIntoView(field);
+        hand.begin(tag + QLatin1Char(' ') + field->objectName());
+        hand.setBrief(true); // (a finger that rests in an empty field asks for its menu, and the keyboard closes for that)
+        hand.tap(in, in->rect() & in->visibleRegion().boundingRect());
+        hand.setBrief(false);
+        check(waitFor([&] { return field->hasFocus() && keyboardOpen(); }, 10000), who + QStringLiteral("a tap into %1 opens the on-screen keyboard").arg(what), hand.way());
+        const auto places = [&] { return QStringLiteral("the field ends at %1, the keyboard begins at %2").arg(field->mapToGlobal(QPoint(0, field->height() - 1)).y()).arg(plat::droid::keyboardEdge(field->window())); };
+        const auto above = [&] { return field->mapToGlobal(QPoint(0, field->height() - 1)).y() < plat::droid::keyboardEdge(field->window()); };
+        check(waitFor(above, 5000), who + QStringLiteral("... and the field stands above it"), places());
+        QStringList steps;
+        for (const QString &word : words) {
+            if (!steps.isEmpty())
+                steps << QStringLiteral("input keyevent 62"); // (the space)
+            steps << QStringLiteral("input text %1").arg(word);
+        }
+        const QString before = textNow();
+        outsideSteps(steps, 60000 + int(steps.size()) * 2000);
+        const QString wanted = words.join(QLatin1Char(' '));
+        check(waitFor([&] { return textNow().contains(wanted, Qt::CaseInsensitive); }, 8000), who + QStringLiteral("... and %1 takes what is typed").arg(what), before + QStringLiteral(" -> ") + textNow());
+    }
+    // A button that opens a menu, and a line of it. Such a menu holds the program until it is closed: the second tap comes from a timer (as in Walk::button)
+    bool choose(QToolButton *b, const QString &line)
+    {
+        check(b && b->isVisible() && b->menu(), who + QStringLiteral("(the button with the menu is there)"));
+        if (!b || !b->isVisible() || !b->menu())
+            return false;
+        bringIntoView(b);
+        const QPointer<QMenu> m(b->menu());
+        bool tapped = false, found = false, opened = false;
+        QString has;
+        QTimer t;
+        QElapsedTimer stands;
+        QObject::connect(&t, &QTimer::timeout, &t, [&] {
+            if (!m || !m->isVisible() || tapped)
+                return;
+            if (!opened) {
+                opened = true;
+                stands.start();
+            }
+            if (stands.elapsed() < 900) // (a hand needs a moment, and a menu of a tablet, too)
+                return;
+            tapped = true;
+            QStringList lines;
+            for (QAction *a : m->actions()) {
+                lines << plain(a->text());
+                if (plain(a->text()) == line && a->isEnabled()) {
+                    found = true;
+                    hand.begin(tag + QLatin1Char(' ') + line);
+                    hand.tap(m, m->actionGeometry(a));
+                    break;
+                }
+            }
+            has = lines.join(QLatin1String(" | "));
+            if (!found && m)
+                m->close();
+        });
+        t.start(120);
+        tap(b, b->rect(), b->objectName());
+        waitFor([&] { return tapped && (!m || !m->isVisible()); }, 9000);
+        t.stop();
+        if (m && m->isVisible())
+            m->close();
+        check(opened, who + QStringLiteral("a tap opens the menu of %1").arg(b ? b->objectName() : QString()), hand.way());
+        check(found, who + QStringLiteral("... with the line \"%1\"").arg(line), has);
+        settle(600);
+        return found;
+    }
+};
+} // namespace
+
+// ================================================================ A-W15 the world of a series, by hand
+// (Android 0.116.0) On the screen of a 12-inch tablet, with a finger, wide, in English, and with a pen, upright, in German: a series is started with a title typed
+// on the on-screen keyboard, a field of a character's sheet is made one of this book alone and back from the menu of its mark, what the book adds is typed into the
+// sheet, a second book joins with the list of what happens, and has the character with both.
+void caseAW15()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    // the books: one with a character, one with nothing but texts, for each round
+    QStringList first, second;
+    for (int i = 0; i < 2; ++i) {
+        first << smallProject(ctx().work + QStringLiteral("/aw15-a%1").arg(i), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        second << smallProject(ctx().work + QStringLiteral("/aw15-b%1").arg(i), QStringLiteral("The Harbor in Winter"));
+        QString err;
+        auto p = Project::open(first[i], &err);
+        check(p != nullptr, QStringLiteral("(the first book)"), err);
+        if (!p)
+            return;
+        qb::objects::Object o = *p->objects()->object(p->objects()->create(QStringLiteral("characters"), QString(), QStringLiteral("Mara Venn")));
+        o.values.insert(QStringLiteral("hair"), QStringLiteral("black"));
+        p->objects()->update(o);
+        check(p->save(&err), QStringLiteral("(... with a character)"), err);
+    }
+    MainWindow *w = openWindow(first[0]);
+    if (!w || !w->project())
+        return;
+    const auto character = [&]() -> const qb::objects::Object * {
+        for (const qb::objects::Object *o : w->project()->objects()->objects())
+            if (o->name == QLatin1String("Mara Venn"))
+                return o;
+        return nullptr;
+    };
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        Round r(tool, way, seed, w);
+        const QString &who = r.who;
+        if (way)
+            w->openProject(first[way]);
+        settle(1200);
+        QAction *command = w->findChild<QAction *>(QStringLiteral("series"));
+        check(command && command->isEnabled() && w->project() && !w->project()->objects()->world()->active(), who + QStringLiteral("(a book without a series is open)"));
+        if (!command || !w->project())
+            return;
+
+        step(who + QStringLiteral("Project > Series... starts a series"));
+        {
+            NextWindow start(QStringLiteral("seriesDialog"), [&](QDialog *d) {
+                r.whole(d, QStringLiteral("the window Series"));
+                r.picture("series-start");
+                auto *title = d->findChild<QLineEdit *>(QStringLiteral("seriesNewTitle"));
+                check(title, who + QStringLiteral("(the field for the title is there)"));
+                if (!title)
+                    return;
+                r.type(title, title, {QStringLiteral("salt"), QStringLiteral("roads")}, [&] { return title->text(); }, QStringLiteral("the title of the series"));
+                putKeyboardAway();
+                if (!r.press(d, "seriesStart"))
+                    return;
+                check(waitFor([&] { return w->project()->objects()->world()->active(); }, 5000), who + QStringLiteral("the series begins with this book"));
+                settle(900);
+                r.whole(d, QStringLiteral("the list of the books and sheets"));
+                r.picture("series-books");
+                auto *books = d->findChild<QTreeWidget *>(QStringLiteral("seriesBooks"));
+                check(books && books->topLevelItemCount() == 1, who + QStringLiteral("... and lists it"));
+                const QPointer<QDialog> there(d);
+                r.press(d, "seriesClose");
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("Close closes the window"), r.hand.way());
+            });
+            command->trigger();
+            check(start.came(), who + QStringLiteral("the command opens the window"));
+        }
+        qb::series::World *world = w->project()->objects()->world();
+        if (!world->active() || !character())
+            return;
+
+        step(who + QStringLiteral("the sheet of a character that the books share"));
+        {
+            const QString id = character()->id;
+            ObjectsWindow *ow = ObjectsWindow::open(w->project(), id, w);
+            settle(1800);
+            ow->panel()->showObject(id);
+            settle(600);
+            ObjectForm *form = ow->panel()->form();
+            SeriesMark *mark = form->seriesMark(QStringLiteral("f:hair"));
+            check(mark && form->seriesBox()->isVisible() && mark->state() == qb::series::FieldState::Shared, who + QStringLiteral("the sheet says that the books share it, each field has its mark"));
+            r.picture("series-sheet");
+            if (mark) {
+                check(mark->width() >= 30 && mark->height() >= 28, who + QStringLiteral("... large enough for a finger"), QStringLiteral("%1x%2").arg(mark->width()).arg(mark->height()));
+                r.choose(mark, QCoreApplication::translate("qb::SeriesMark", "Change It Only in This Book"));
+                check(waitFor([&] { return mark->state() == qb::series::FieldState::Own; }, 3000), who + QStringLiteral("the field is one of this book alone"));
+                r.choose(mark, QCoreApplication::translate("qb::SeriesMark", "Use the Value of the Series"));
+                check(waitFor([&] { return mark->state() == qb::series::FieldState::Shared; }, 3000) && character()->text(QStringLiteral("hair")) == QLatin1String("black"), who + QStringLiteral("... and back, with its text"));
+            }
+            QPlainTextEdit *state = form->seriesBox()->stateField();
+            check(state, who + QStringLiteral("(the field for what this book adds is there)"));
+            if (state) {
+                r.type(state, state->viewport(), {QStringLiteral("lost"), QStringLiteral("her"), QStringLiteral("left"), QStringLiteral("arm")}, [&] { return state->toPlainText(); }, QStringLiteral("what this book adds"));
+                r.picture("series-adds");
+                putKeyboardAway();
+                check(world->stateText(id, world->book()).contains(QLatin1String("lost her left arm"), Qt::CaseInsensitive), who + QStringLiteral("... and the series has it"), world->stateText(id, world->book()));
+            }
+            ow->close();
+            settle(900);
+        }
+        QString err;
+        check(w->project()->save(&err), who + QStringLiteral("(the first book is saved)"), err);
+
+        step(who + QStringLiteral("the second book joins"));
+        w->openProject(second[way]);
+        settle(1500);
+        {
+            NextWindow join(QStringLiteral("seriesDialog"), [&](QDialog *d) {
+                auto *known = d->findChild<QComboBox *>(QStringLiteral("seriesKnown"));
+                // (in the second round the tablet knows the series of the first one, too, and the list has no order that one could count on)
+                int at = -1;
+                for (int i = 0; known && i < known->count(); ++i)
+                    if (QFileInfo(known->itemData(i).toString()).canonicalFilePath() == QFileInfo(QFileInfo(first[way]).absolutePath()).canonicalFilePath())
+                        at = i;
+                check(known && known->isVisible() && at >= 0, who + QStringLiteral("the series that this tablet knows is offered"), known ? known->currentText() : QString());
+                if (at >= 0)
+                    known->setCurrentIndex(at);
+                r.picture("series-join");
+                // (the second window opens while the tap on the first one is still waited for, and holds it until it is closed)
+                NextWindow list(QStringLiteral("seriesJoin"), [&](QDialog *j) {
+                    r.whole(j, QStringLiteral("the window with what happens"));
+                    r.picture("series-join-list");
+                    auto *tree = j->findChild<QTreeWidget *>(QStringLiteral("seriesJoinList"));
+                    bool there = false;
+                    for (QTreeWidgetItemIterator it(tree); tree && *it; ++it)
+                        for (int c = 0; c < tree->columnCount(); ++c)
+                            there = there || (*it)->text(c).contains(QLatin1String("Mara Venn"));
+                    check(there, who + QStringLiteral("... names the character that comes"));
+                    r.press(j, "seriesJoinGo");
+                });
+                r.press(d, "seriesJoinKnown");
+                check(waitFor([&] { return w->project()->objects()->world()->active(); }, 8000) && list.came(), who + QStringLiteral("Join... joins the series"));
+                settle(900);
+                r.whole(d, QStringLiteral("the list with both books"));
+                auto *books = d->findChild<QTreeWidget *>(QStringLiteral("seriesBooks"));
+                check(books && books->topLevelItemCount() == 2, who + QStringLiteral("... and lists both"), books ? QString::number(books->topLevelItemCount()) : QString());
+                r.picture("series-both");
+                r.press(d, "seriesClose");
+            });
+            QAction *again = w->findChild<QAction *>(QStringLiteral("series"));
+            again->trigger();
+            check(join.came(), who + QStringLiteral("the command opens the window in the second book"));
+        }
+        const qb::objects::Object *here = character();
+        check(here && here->text(QStringLiteral("hair")) == QLatin1String("black"), who + QStringLiteral("the second book has the character, with its fields"));
+        if (here) {
+            QString adds;
+            qb::series::World *second = w->project()->objects()->world();
+            for (const qb::series::Book &b : second->books())
+                adds += second->stateText(here->id, b.id);
+            check(adds.contains(QLatin1String("lost her left arm"), Qt::CaseInsensitive), who + QStringLiteral("... and sees what the first one adds"), adds);
+        }
+        check(wholeText(w), who + QStringLiteral("... and its texts are as they were"));
+        check(w->project()->save(&err), who + QStringLiteral("(saved)"), err);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W16 the revision pass, by hand
+// (Android 0.116.0) On the screen of a 12-inch tablet, with a finger, wide, in English, and with a pen, upright, in German: the book as finished pages; pages
+// turned; the page made larger with two fingers; some words marked (the finger over them, the pen with a line at their foot); a note typed on the on-screen
+// keyboard, with the field and its buttons above it; a few strokes by hand; Android's Back closes one thing after the other; the item in the to-do list at the
+// side of the text, and Done. The text is the same afterwards.
+void caseAW16()
+{
+    using revision::Marks;
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    QStringList books;
+    for (int i = 0; i < 2; ++i) {
+        books << smallProject(ctx().work + QStringLiteral("/aw16-%1").arg(i), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        QString err;
+        auto p = Project::open(books[i], &err);
+        check(p != nullptr, QStringLiteral("(the book)"), err);
+        if (!p)
+            return;
+        // (several pages: the chapters get some more to tell)
+        for (BinderItem *t : p->draft()->children) {
+            QTextCursor c(p->docs()->text(t->id));
+            c.movePosition(QTextCursor::End);
+            for (int k = 1; k <= 18; ++k)
+                c.insertText(QStringLiteral("\nOn the %1th evening the lamp was lit at eight, and the harbor lay so still that the bell of the last buoy could be heard in every room of the house.").arg(k + 3));
+        }
+        check(p->save(&err), QStringLiteral("(... with several pages)"), err);
+    }
+    MainWindow *w = openWindow(books[0]);
+    if (!w || !w->project())
+        return;
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        const bool finger = tool == Tool::Finger;
+        Round r(tool, way, seed, w);
+        const QString &who = r.who;
+        if (way)
+            w->openProject(books[way]);
+        settle(1200);
+        QAction *command = w->findChild<QAction *>(QStringLiteral("revisionPass"));
+        check(command && command->isEnabled() && w->project() && !Marks::anyIn(w->project()->folderPath()), who + QStringLiteral("(a book without marks is open)"));
+        if (!command || !w->project())
+            return;
+        const auto allTexts = [&] {
+            QStringList l;
+            for (BinderItem *t : w->project()->draft()->children)
+                l << w->project()->docs()->text(t->id)->toPlainText();
+            return l;
+        };
+        const QStringList texts = allTexts();
+
+        step(who + QStringLiteral("Project > Revision Pass shows the finished pages"));
+        command->trigger();
+        QPointer<RevisionWindow> rw;
+        waitFor([&] {
+            for (QWidget *t : QApplication::topLevelWidgets())
+                if (auto *x = qobject_cast<RevisionWindow *>(t); x && x->isVisible())
+                    rw = x;
+            return rw && rw->pages()->book() && !rw->isMaking();
+        }, 60000);
+        check(rw && rw->pages()->book() && rw->pages()->book()->pageCount() >= 4, who + QStringLiteral("the pages are there"), rw && rw->pages()->book() ? QString::number(rw->pages()->book()->pageCount()) : QStringLiteral("no pages"));
+        if (!rw || !rw->pages()->book())
+            return;
+        settle(1500);
+        r.whole(rw, QStringLiteral("the window with the pages"));
+        r.picture("revision-pages");
+        RevisionPages *v = rw->pages();
+        QWidget *on = v->viewport();
+        Marks *marks = w->project()->revisionMarks();
+        const double wide = on->width(), high = on->height();
+        v->setPage(0);
+        settle(400);
+        if (finger) {
+            r.hand.begin(r.tag + QStringLiteral(" turn"));
+            r.hand.draw(on, {{wide * 0.7, high * 0.5}, {wide * 0.3, high * 0.53}}, 260, 3);
+            check(waitFor([&] { return v->page() > 0; }, 2000), who + QStringLiteral("a finger turns the page"), r.hand.way());
+            r.hand.draw(on, {{wide * 0.3, high * 0.5}, {wide * 0.7, high * 0.53}}, 260, 3);
+            check(waitFor([&] { return v->page() == 0; }, 2000), who + QStringLiteral("... and back"), r.hand.way());
+        } else {
+            r.press(rw, "revisionPageNext");
+            check(waitFor([&] { return v->page() > 0; }, 2000), who + QStringLiteral("... the next page is there"));
+            r.press(rw, "revisionPagePrev");
+            check(waitFor([&] { return v->page() == 0; }, 2000), who + QStringLiteral("... and the one before"));
+        }
+
+        // where these words stand on the screen now
+        const QString words = QStringLiteral("lighthouse keeper counted");
+        const auto place = [&] {
+            const int at = int(v->book()->text().indexOf(words));
+            const int page = at < 0 ? -1 : v->book()->pageOf(at);
+            const QList<QRectF> area = page < 0 ? QList<QRectF>() : v->book()->area(page, at, at + int(words.size()));
+            return area.isEmpty() ? QRectF() : QRectF(v->toView(page, area.first().topLeft()), v->toView(page, area.first().bottomRight()));
+        };
+        const auto seen = [&] { return QRectF(on->rect()).contains(place()); };
+        check(!place().isEmpty() && seen(), who + QStringLiteral("(the words to be marked are in sight)"));
+        if (place().isEmpty())
+            return;
+
+        step(who + QStringLiteral("two fingers make the page larger"));
+        {
+            // (the hand that holds the pen does nothing for a second after it: a writer puts the pen away, then takes two fingers. After its tap the
+            // pen was still above the glass)
+            r.hand.leave();
+            check(waitFor([&] { return !PenInput::instance().inUse(1000); }, 5000), who + QStringLiteral("(the pen is away)"));
+            const double before = v->scale();
+            const QPointF c(qBound(190.0, place().center().x(), wide - 190), qBound(60.0, place().center().y(), high - 60));
+            r.hand.twoFingers(on, c - QPointF(80, 8), c + QPointF(80, 8), c - QPointF(150, 15), c + QPointF(150, 15), 420);
+            settle(600);
+            const double times = v->scale() / before;
+            check(times > 1.5 && times < 2.3, who + QStringLiteral("... as much as the fingers went apart"), QStringLiteral("%1 times, %2").arg(times).arg(r.hand.way()));
+            check(seen() && marks->count() == 0, who + QStringLiteral("... what was under them is still in sight, and nothing is marked"));
+            r.picture("revision-larger");
+            if (!seen()) {
+                v->setZoom(0);
+                settle(600);
+            }
+        }
+
+        step(who + QStringLiteral("some words are marked"));
+        if (finger)
+            r.press(rw, "revisionFinger");
+        {
+            const QRectF p = place();
+            r.hand.begin(r.tag + QStringLiteral(" mark"));
+            const double y = finger ? p.center().y() : p.top() + 0.88 * p.height();
+            r.hand.draw(on, {{p.left() + 3, y}, {p.right() - 3, y}}, 700, qMin(2.0, 0.08 * p.height()));
+            check(waitFor([&] { return marks->count() == 1; }, 3000), who + QStringLiteral("one mark is made"), QStringLiteral("%1 marks, %2").arg(marks->count()).arg(r.hand.way()));
+        }
+        if (marks->count() != 1)
+            return;
+        const QString id = marks->all().first().id;
+        check(marks->mark(id)->at.passage.contains(words), who + QStringLiteral("... of these words"), marks->mark(id)->at.passage);
+        RevisionBubble *bubble = rw->bubble();
+        settle(700);
+        const auto bubbleSeen = [&] { return rw->rect().contains(QRect(bubble->mapTo(rw.data(), QPoint(0, 0)), bubble->size())); };
+        check(bubble->isVisible() && !keyboardOpen(), who + QStringLiteral("what belongs to it opens, without the keyboard"));
+        check(cutOff(bubble).isEmpty() && bubbleSeen(), who + QStringLiteral("... nothing of it cut off"), cutOff(bubble).join(QLatin1String("; ")));
+        r.picture("revision-mark");
+
+        step(who + QStringLiteral("a note is typed"));
+        auto *field = bubble->findChild<QPlainTextEdit *>(QStringLiteral("bubbleNote"));
+        check(field && field->isVisible(), who + QStringLiteral("(the field for it is there)"));
+        if (!field)
+            return;
+        r.type(field, field->viewport(), {QStringLiteral("fewer"), QStringLiteral("ships"), QStringLiteral("here")}, [&] { return field->toPlainText(); }, QStringLiteral("the note"));
+        const auto foot = [&] { return bubble->mapToGlobal(QPoint(0, bubble->height() - 1)).y(); };
+        check(foot() < plat::droid::keyboardEdge(rw), who + QStringLiteral("... its buttons stand above the keyboard, too"), QStringLiteral("they end at %1, the keyboard begins at %2").arg(foot()).arg(plat::droid::keyboardEdge(rw)));
+        check(waitFor([&] { return marks->mark(id) && marks->mark(id)->note.contains(QLatin1String("fewer ships here"), Qt::CaseInsensitive); }, 5000), who + QStringLiteral("the note is kept although the field is still open"),
+              marks->mark(id) ? marks->mark(id)->note : QStringLiteral("no mark"));
+        r.picture("revision-keyboard");
+        r.press(bubble, "bubbleClose");
+        check(waitFor([&] { return !bubble->isVisible(); }, 3000), who + QStringLiteral("Close closes it, with the keyboard open"), r.hand.way());
+        putKeyboardAway();
+        if (!marks->mark(id))
+            return;
+
+        step(who + QStringLiteral("a tap on the mark opens it again, and a note by hand"));
+        {
+            r.hand.begin(r.tag + QStringLiteral(" the mark"));
+            r.hand.setBrief(true);
+            r.hand.tap(on, v->markRect(id) & on->rect());
+            r.hand.setBrief(false);
+            check(waitFor([&] { return bubble->isVisible() && bubble->id() == id; }, 3000) && marks->count() == 1, who + QStringLiteral("a tap on the mark opens it"), r.hand.way());
+            settle(500);
+            r.press(bubble, "bubbleByHand");
+            auto *ink = bubble->findChild<InkNote *>(QStringLiteral("revisionInk"));
+            check(ink && waitFor([&] { return ink->isVisible(); }, 2000), who + QStringLiteral("the field for writing by hand opens"));
+            settle(500);
+            if (ink && ink->isVisible()) {
+                check(bubbleSeen() && !keyboardOpen(), who + QStringLiteral("... all of it in sight, without the keyboard"));
+                const int page = v->page();
+                const double zoom = v->zoom();
+                const auto strokes = [&] { return marks->mark(id) ? int(marks->mark(id)->ink.value(QStringLiteral("strokes")).toArray().size()) : -1; };
+                r.hand.begin(r.tag + QStringLiteral(" ink"));
+                r.hand.draw(ink, {{30, 30}, {50, 80}, {70, 35}, {90, 80}, {110, 30}}, 600, 2);
+                r.hand.draw(ink, {{140, 55}, {200, 50}}, 250, 2);
+                check(waitFor([&] { return strokes() == 2; }, 3000), who + QStringLiteral("two strokes are kept"), QStringLiteral("%1, %2").arg(strokes()).arg(r.hand.way()));
+                check(v->page() == page && v->zoom() == zoom && marks->count() == 1, who + QStringLiteral("... and the page below did not move"));
+            }
+            r.picture("revision-by-hand");
+        }
+        if (finger) {
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !bubble->isVisible(); }, 3000) && rw && rw->isVisible(), who + QStringLiteral("Android's Back closes what belongs to the mark, the pages stay"));
+            settle(600);
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !rw || !rw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("... and once more closes the pages"));
+        } else {
+            r.press(rw, "revisionClose");
+            check(waitFor([&] { return !rw || !rw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("Close closes the pages"));
+        }
+        if (rw)
+            rw->close();
+        settle(900);
+
+        step(who + QStringLiteral("the to-do list beside the text"));
+        if (auto *show = w->findChild<QAction *>(QStringLiteral("revisionList")))
+            show->trigger();
+        settle(1200);
+        RevisionList *list = nullptr;
+        for (RevisionList *l : w->findChildren<RevisionList *>())
+            if (l->isVisible())
+                list = l;
+        auto *items = list ? list->findChild<QListWidget *>(QStringLiteral("revisionItems")) : nullptr;
+        check(items && items->isVisible() && list->shown() == QStringList{id}, who + QStringLiteral("the list is there, with the one item"), list ? list->shown().join(QLatin1Char(' ')) : QStringLiteral("no list"));
+        if (!items || !items->isVisible())
+            return;
+        r.picture("revision-list");
+        QListWidgetItem *item = nullptr;
+        for (int i = 0; i < items->count(); ++i)
+            if (items->item(i)->data(Qt::UserRole).toString() == id)
+                item = items->item(i);
+        check(item, who + QStringLiteral("(its line is found)"));
+        if (item) {
+            items->scrollToItem(item);
+            settle(300);
+            r.tap(items->viewport(), items->visualItemRect(item) & items->viewport()->rect(), QStringLiteral("item"));
+            check(waitFor([&] { return list->current() == id; }, 3000), who + QStringLiteral("a tap chooses it"), r.hand.way());
+            settle(900);
+            r.picture("revision-item");
+            r.press(list, "revisionDoneNext");
+            check(waitFor([&] { return marks->mark(id) && marks->mark(id)->done; }, 3000), who + QStringLiteral("the item is done"));
+        }
+        check(allTexts() == texts, who + QStringLiteral("the book's text is the same, letter by letter"));
+        QString err;
+        check(w->project()->save(&err) && marks->flush(&err) && Marks::anyIn(w->project()->folderPath()), who + QStringLiteral("(saved, with its mark)"), err);
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W17 who appears where, the plot grid, and the timeline, by hand
+// (Android 0.116.0) On the screen of a 12-inch tablet, with a finger, wide, in English, and with a pen, upright, in German: a plot line with a name from the
+// on-screen keyboard; a cell of the grid is tapped, tapped again and written in; somebody is "only mentioned" in a scene; a scene gets a date with the button, and
+// another one is dragged from the list onto it; the window closes, and everything is in the project. The text is the same afterwards.
+void caseAW17()
+{
+    using story::Board;
+    using story::StoryWindow;
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    note(QStringLiteral("the hand's seed: %1 (the same ways again: QB_CS_SEED=%1)").arg(seed));
+    QStringList books;
+    for (int i = 0; i < 2; ++i) {
+        books << smallProject(ctx().work + QStringLiteral("/aw17-%1").arg(i), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship"));
+        QString err;
+        auto p = Project::open(books[i], &err);
+        check(p != nullptr, QStringLiteral("(the book)"), err);
+        if (!p)
+            return;
+        p->objects()->create(QStringLiteral("characters"), QString(), QStringLiteral("Mara Venn"));
+        for (int k : {0, 2})
+            QTextCursor(p->docs()->text(p->draft()->children.at(k)->id)).insertText(QStringLiteral("Mara came up the stairs. "));
+        check(p->save(&err), QStringLiteral("(... with a character)"), err);
+    }
+    MainWindow *w = openWindow(books[0]);
+    if (!w || !w->project())
+        return;
+    for (const auto &[tool, way] : {std::pair(Tool::Finger, 0), std::pair(Tool::Pen, 1)}) {
+        const bool finger = tool == Tool::Finger;
+        Round r(tool, way, seed, w);
+        const QString &who = r.who;
+        if (way)
+            w->openProject(books[way]);
+        settle(1200);
+        QAction *command = w->findChild<QAction *>(QStringLiteral("storyPlot"));
+        check(command && command->isEnabled() && w->project(), who + QStringLiteral("(a book is open)"));
+        if (!command || !w->project())
+            return;
+        QStringList scenes;
+        for (BinderItem *t : w->project()->draft()->children)
+            scenes << t->id;
+        const auto allTexts = [&] {
+            QStringList l;
+            for (const QString &id : std::as_const(scenes))
+                l << w->project()->docs()->text(id)->toPlainText();
+            return l;
+        };
+        const QStringList texts = allTexts();
+        // a cell of a table, scrolled to
+        const auto tapCell = [&](story::StoryTable *t, const QModelIndex &i, const QString &name) {
+            t->scrollTo(i);
+            settle(300);
+            r.tap(t->viewport(), t->visualRect(i) & t->viewport()->rect(), name);
+        };
+
+        step(who + QStringLiteral("Project > Plot Grid, and a new plot line"));
+        command->trigger();
+        QPointer<StoryWindow> sw;
+        waitFor([&] { return (sw = StoryWindow::existing(w->project())) && sw->isVisible() && sw->who()->pending() == 0; }, 15000);
+        check(sw && sw->isVisible(), who + QStringLiteral("the window is there"));
+        if (!sw)
+            return;
+        settle(1500);
+        r.whole(sw, QStringLiteral("the window"));
+        Board *board = sw->board();
+        story::PlotPage *plot = sw->plot();
+        {
+            NextWindow line(QStringLiteral("plotLineDialog"), [&](QDialog *d) {
+                r.whole(d, QStringLiteral("the window for the plot line"));
+                auto *name = d->findChild<QLineEdit *>(QStringLiteral("plotLineName"));
+                check(name, who + QStringLiteral("(the field for the name is there)"));
+                if (!name)
+                    return d->reject();
+                r.type(name, name, {QStringLiteral("stolen"), QStringLiteral("map")}, [&] { return name->text(); }, QStringLiteral("the name"));
+                r.picture("story-line");
+                putKeyboardAway();
+                QAbstractButton *ok = d->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok);
+                const QPointer<QDialog> there(d);
+                r.tap(ok, ok->rect(), QStringLiteral("ok"));
+                check(waitFor([&] { return !there || !there->isVisible(); }, 3000), who + QStringLiteral("OK closes it"), r.hand.way());
+            });
+            r.press(sw, "plotNew");
+            check(line.came(), who + QStringLiteral("the button asks for the name of the line"));
+        }
+        check(waitFor([&] { return board->lines().size() == 1; }, 3000) && board->lines().first().name.compare(QLatin1String("stolen map"), Qt::CaseInsensitive) == 0, who + QStringLiteral("the plot line has its column"));
+        if (board->lines().size() != 1)
+            return;
+        const QString lineId = board->lines().first().id;
+        settle(600);
+
+        step(who + QStringLiteral("a note in a cell"));
+        {
+            const QModelIndex cell = plot->model()->index(plot->model()->rowOf(scenes[1]), 0);
+            tapCell(plot->table(), cell, QStringLiteral("cell"));
+            check(waitFor([&] { return plot->scene() == scenes[1]; }, 3000) && !plot->cellEditor() && !keyboardOpen(), who + QStringLiteral("a tap chooses the cell, and no keyboard comes"), r.hand.way());
+            settle(900);
+            r.picture("story-grid");
+            r.hand.setBrief(true);
+            tapCell(plot->table(), cell, QStringLiteral("cell again"));
+            r.hand.setBrief(false);
+            check(waitFor([&] { return plot->cellEditor() && plot->cellEditor()->hasFocus(); }, 4000), who + QStringLiteral("the next tap opens it"), r.hand.way());
+            QPointer<QPlainTextEdit> field = plot->cellEditor();
+            if (!field)
+                return;
+            check(waitFor([] { return keyboardOpen(); }, 6000), who + QStringLiteral("... with the on-screen keyboard"));
+            settle(800);
+            r.type(field, field->viewport(), {QStringLiteral("nobody"), QStringLiteral("saw"), QStringLiteral("it")}, [&] { return field ? field->toPlainText() : QString(); }, QStringLiteral("the cell"));
+            r.picture("story-typing");
+            outsideSteps({QStringLiteral("input keyevent 66")}, 30000);
+            check(waitFor([&] { return board->note(scenes[1], lineId).compare(QLatin1String("nobody saw it"), Qt::CaseInsensitive) == 0; }, 4000) && !plot->cellEditor(), who + QStringLiteral("Enter keeps the note"), board->note(scenes[1], lineId));
+            putKeyboardAway();
+        }
+
+        step(who + QStringLiteral("who appears where"));
+        {
+            QTabBar *tabs = sw->tabs()->tabBar();
+            r.tap(tabs, tabs->tabRect(int(StoryWindow::AppearsTab)), QStringLiteral("tab who"));
+            check(waitFor([&] { return sw->tab() == StoryWindow::AppearsTab; }, 3000), who + QStringLiteral("a tap on the tab shows it"), r.hand.way());
+            settle(900);
+            story::AppearsPage *page = sw->appears();
+            check(page->model()->columnCount() == 1, who + QStringLiteral("the character has a column"), QString::number(page->model()->columnCount()));
+            if (page->model()->columnCount() < 1)
+                return;
+            tapCell(page->table(), page->model()->index(page->model()->rowOf(scenes[2]), 0), QStringLiteral("who cell"));
+            settle(700);
+            r.press(page, "appearsMentioned");
+            const QString mara = page->model()->columns().value(0);
+            check(waitFor([&] { return board->mark(scenes[2], mara) == story::Mark::Mentioned; }, 3000), who + QStringLiteral("... and is \"only mentioned\" in the third scene now"), r.hand.way());
+            r.picture("story-who");
+        }
+
+        step(who + QStringLiteral("the timeline"));
+        {
+            QTabBar *tabs = sw->tabs()->tabBar();
+            r.tap(tabs, tabs->tabRect(int(StoryWindow::TimeTab)), QStringLiteral("tab time"));
+            check(waitFor([&] { return sw->tab() == StoryWindow::TimeTab; }, 3000), who + QStringLiteral("a tap on the tab shows it"), r.hand.way());
+            settle(900);
+            story::TimePage *page = sw->time();
+            QListWidget *list = page->undated();
+            const auto entry = [&](const QString &scene) {
+                for (int i = 0; i < list->count(); ++i)
+                    if (list->item(i)->data(Qt::UserRole).toString() == scene)
+                        return list->item(i);
+                return static_cast<QListWidgetItem *>(nullptr);
+            };
+            check(list->count() == 4 && entry(scenes[0]), who + QStringLiteral("(no scene has a date yet)"), QString::number(list->count()));
+            if (!entry(scenes[0]))
+                return;
+            list->scrollToItem(entry(scenes[0]));
+            settle(300);
+            r.tap(list->viewport(), list->visualItemRect(entry(scenes[0])) & list->viewport()->rect(), QStringLiteral("undated"));
+            check(waitFor([&] { return page->scene() == scenes[0]; }, 3000), who + QStringLiteral("a tap chooses a scene without a date"), r.hand.way());
+            settle(700);
+            r.press(page, "timeSet");
+            check(waitFor([&] { return board->time(scenes[0]).when.set; }, 3000), who + QStringLiteral("Set a Date gives it one"));
+            putKeyboardAway();
+            settle(900);
+            const int column = page->model()->columnOf(scenes[0]);
+            if (QListWidgetItem *it = entry(scenes[3]); it && column >= 0) {
+                list->scrollToItem(it);
+                page->table()->scrollTo(page->model()->index(0, column));
+                settle(400);
+                story::StoryTable *table = page->table();
+                const QString way = r.pull(list->viewport(), list->visualItemRect(it).center(), table->viewport(), table->visualRect(page->model()->index(0, column)).center());
+                check(waitFor([&] { return board->time(scenes[3]).when == board->time(scenes[0]).when; }, 4000), who + QStringLiteral("a scene is dragged onto another one: it happens at the same time"),
+                      way + QStringLiteral("the scene shown: %1; ").arg(int(scenes.indexOf(page->scene())) + 1) + r.drag.heard());
+            } else {
+                check(false, who + QStringLiteral("(the scene to be dragged is in the list)"));
+            }
+            settle(600);
+            r.picture("story-time");
+        }
+
+        step(who + QStringLiteral("the window closes, and everything is in the project"));
+        if (finger) {
+            outsideSteps({QStringLiteral("input keyevent 4")}, 30000);
+            check(waitFor([&] { return !sw || !sw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("Android's Back closes the window"));
+        } else {
+            r.press(sw, "storyClose");
+            check(waitFor([&] { return !sw || !sw->isVisible(); }, 4000) && w->isVisible(), who + QStringLiteral("Close closes the window"));
+        }
+        if (sw)
+            sw->close();
+        settle(600);
+        QString err;
+        check(board->flush(&err) && w->project()->save(&err), who + QStringLiteral("(saved)"), err);
+        const QString folder = w->project()->folderPath();
+        check(QFileInfo::exists(folder + QLatin1Char('/') + Board::filesOf(scenes[1]).value(1)) && QFileInfo::exists(folder + QLatin1Char('/') + Board::filesOf(scenes[2]).value(0)) && QFileInfo::exists(folder + QLatin1Char('/') + Board::filesOf(scenes[3]).value(2)),
+              who + QStringLiteral("the note, the correction, and the date are files of the project"));
+        check(allTexts() == texts, who + QStringLiteral("the book's text is the same, letter by letter"));
+    }
+    noKeyboardAttached(false);
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 30000);
+    settle(1500);
+    leaveWindowsOpen(false);
+    finishProject(w);
+    dropWindow(w);
+}
+
+// ================================================================ A-W18 documents dragged
+// (Android 0.116.0) With a finger and with a pen: a chapter is dragged onto another one in the binder, and a card to the first place of the corkboard. Before
+// them lines of plain lists, in a window of the test's own: what Qt and Android do without the program. And a word of a text, which has to be there once afterwards. And what another
+// app takes stays here: Android says only that it was taken, and Qt made "moved" of that (DragRepair.java).
+namespace {
+// a list whose lines go along, as the program's own lists of this kind: after a "move" the view takes the line out
+class GivingList : public QListWidget
+{
+protected:
+    Qt::DropActions supportedDropActions() const override { return Qt::CopyAction | Qt::MoveAction; }
+};
+
+// stands for another app on the screen (TestWindow.java)
+namespace OtherApp {
+constexpr auto kTest = "io/github/shelin_boop/quillbinder/TestWindow";
+void show(bool there)
+{
+    const QJniObject activity(QNativeInterface::QAndroidApplication::context());
+    QJniObject::callStaticMethod<void>(kTest, "otherApp", "(Landroid/app/Activity;Z)V", activity.object(), jboolean(there));
+}
+void away()
+{
+    show(false);
+    settle(300);
+}
+QPoint at() // it comes, and its middle on the screen
+{
+    show(true);
+    QStringList place;
+    waitFor([&] {
+        place = QJniObject::callStaticObjectMethod(kTest, "otherAppAt", "()Ljava/lang/String;").toString().split(QLatin1Char(' '));
+        return place.size() == 2;
+    }, 4000);
+    settle(300);
+    return place.size() == 2 ? QPoint(place[0].toInt(), place[1].toInt()) : QPoint();
+}
+QString took() { return QJniObject::callStaticObjectMethod(kTest, "otherAppTook", "()Ljava/lang/String;").toString(); }
+} // namespace OtherApp
+} // namespace
+
+void caseAW18()
+{
+    outsideSteps({QStringLiteral("ime on"), QStringLiteral("rotate 0")}, 60000);
+    leaveWindowsOpen(true);
+    noKeyboardAttached(true);
+    const quint32 seed = seedOfRun();
+    MainWindow *w = openWindow(smallProject(ctx().work + QStringLiteral("/aw18"), QStringLiteral("The Lighthouse Keeper and the Twelfth Ship")));
+    if (!w || !w->project())
+        return;
+    QStringList ids;
+    for (const BinderItem *c : w->project()->draft()->children)
+        ids << c->id;
+    const auto texts = [&] {
+        QStringList l;
+        for (const QString &id : std::as_const(ids))
+            l << w->project()->docs()->text(id)->toPlainText();
+        return l;
+    };
+    const QStringList before = texts();
+    for (const Tool tool : {Tool::Finger, Tool::Pen}) {
+        Round r(tool, false, seed, w);
+        const QString &who = r.who;
+        Project *p = w->project();
+
+        step(who + QStringLiteral("plain lists"));
+        {
+            QWidget plain(nullptr, Qt::Window);
+            plain.setObjectName(QStringLiteral("plainWindow"));
+            auto *row = new QHBoxLayout(&plain);
+            QListWidget *one = new GivingList, *two = new QListWidget, *own = new QListWidget;
+            for (QListWidget *l : {one, own, two})
+                row->addWidget(l);
+            row->addSpacing(260); // (there the other app is)
+            one->addItems({QStringLiteral("the first line"), QStringLiteral("the second line"), QStringLiteral("the third line")});
+            one->setDragEnabled(true);
+            one->setDragDropMode(QAbstractItemView::DragOnly);
+            one->setDefaultDropAction(Qt::MoveAction);
+            two->setAcceptDrops(true);
+            two->setDragDropMode(QAbstractItemView::DropOnly);
+            own->addItems({QStringLiteral("red"), QStringLiteral("green"), QStringLiteral("blue")});
+            own->setDragDropMode(QAbstractItemView::InternalMove);
+            plain.showMaximized();
+            settle(1500);
+            const auto lines = [](const QListWidget *l) {
+                QStringList all;
+                for (int i = 0; i < l->count(); ++i)
+                    all << l->item(i)->text();
+                return all.join(QLatin1String(", "));
+            };
+            // (a tap after each drag: nothing of the drag is left over that takes it)
+            const auto tapCounts = [&](QListWidget *l, int line) {
+                l->setCurrentRow(-1);
+                r.tap(l->viewport(), l->visualItemRect(l->item(line)), QStringLiteral("line"));
+                check(waitFor([&] { return l->currentRow() == line; }, 3000), who + QStringLiteral("... and the next tap chooses a line"), r.hand.way());
+                r.hand.leave();
+            };
+            QString way = r.pull(one->viewport(), one->visualItemRect(one->item(1)).center(), two->viewport(), two->viewport()->rect().center());
+            const bool came = waitFor([&] { return two->count() == 1 && one->count() == 2; }, 4000);
+            check(came, who + QStringLiteral("a line is dragged from one list to another one"), way + lines(one) + QStringLiteral("; ") + lines(two) + QStringLiteral("; ") + r.drag.heard());
+            if (came) {
+                note(r.drag.heard());
+                tapCounts(two, 0);
+            }
+            r.picture("drag-plain");
+
+            const QRect top = own->visualItemRect(own->item(0));
+            way = r.pull(own->viewport(), own->visualItemRect(own->item(2)).center(), own->viewport(), QPoint(top.center().x(), top.top() + 1));
+            check(waitFor([&] { return lines(own) == QLatin1String("blue, red, green"); }, 4000), who + QStringLiteral("a line gets another place in its list"), way + lines(own) + QStringLiteral("; ") + r.drag.heard());
+            tapCounts(own, 1);
+
+            const QString before = lines(one);
+            const QPoint app = OtherApp::at();
+            check(!app.isNull(), who + QStringLiteral("(the other app is there)"));
+            way = r.pull(one->viewport(), one->visualItemRect(one->item(0)).center(), app);
+            check(waitFor([&] { return !OtherApp::took().isEmpty(); }, 4000), who + QStringLiteral("a line is dragged to another app, which takes it"), way + r.drag.heard());
+            settle(600);
+            check(lines(one) == before, who + QStringLiteral("... and it stays here, too"), lines(one));
+            tapCounts(one, 1);
+            OtherApp::away();
+        }
+        settle(1000);
+
+        const QList<BinderItem *> chapters = p->draft()->children;
+        const auto titles = [&] {
+            QStringList l;
+            for (const BinderItem *c : p->draft()->children) {
+                l << c->title;
+                for (const BinderItem *below : c->children)
+                    l << QStringLiteral("(%1)").arg(below->title);
+            }
+            return l.join(QLatin1String(", "));
+        };
+        step(who + QStringLiteral("the binder"));
+        {
+            BinderPanel *bp = binderOf(w);
+            check(bp && bp->tree()->isVisible() && chapters.size() >= 3, who + QStringLiteral("(the binder is there)"));
+            if (!bp || !bp->tree()->isVisible() || chapters.size() < 3)
+                return;
+            BinderItem *last = chapters.last(), *first = chapters.first();
+            const QPoint to = binderPoint(w, first), from = binderPoint(w, last);
+            const QString way = r.pull(bp->tree()->viewport(), from, bp->tree()->viewport(), to);
+            check(waitFor([&] { return last->parent == first; }, 4000), who + QStringLiteral("a chapter is dragged onto another one: it is below that one"), way + titles() + QStringLiteral("; ") + r.drag.heard());
+            r.picture("drag-binder");
+        }
+        settle(1000);
+
+        step(who + QStringLiteral("the corkboard"));
+        {
+            selectItems(w, {p->draft()});
+            settle(500);
+            if (QAction *show = action(w, QStringLiteral("viewCork")); show && !show->isChecked())
+                show->trigger();
+            settle(1000);
+            Corkboard *cork = nullptr;
+            for (Corkboard *c : w->findChildren<Corkboard *>())
+                if (c->isVisible())
+                    cork = c;
+            check(cork && cork->mode() == Corkboard::Mode::Grid, who + QStringLiteral("(the corkboard is there)"));
+            if (!cork)
+                return;
+            BinderItem *last = p->draft()->children.last(), *first = p->draft()->children.first();
+            QPoint from, to;
+            for (QGraphicsItem *i : cork->items())
+                if (const auto *card = qobject_cast<CardItem *>(i->toGraphicsObject())) {
+                    const QRect at = cork->mapFromScene(card->sceneBoundingRect()).boundingRect();
+                    if (card->item() == last)
+                        from = at.center();
+                    else if (card->item() == first)
+                        to = QPoint(at.left() + at.width() / 5, at.center().y());
+                }
+            check(last != first && !from.isNull() && !to.isNull() && cork->viewport()->rect().contains(from), who + QStringLiteral("(two cards are in sight)"));
+            const QString way = r.pull(cork->viewport(), from, cork->viewport(), to);
+            check(waitFor([&] { return p->draft()->children.first() == last; }, 4000), who + QStringLiteral("a card is dragged to the first place"), way + titles() + QStringLiteral("; ") + r.drag.heard());
+            r.picture("drag-card");
+        }
+        settle(600);
+
+        // (a finger that rests on chosen words takes them along; when it rests a little longer, Android chooses the word under it first: here the same one)
+        {
+            step(who + QStringLiteral("words of a text"));
+            BinderItem *chapter = p->item(ids.first());
+            TextEditor *e = showDoc(w, chapter);
+            check(e && e->isVisible(), who + QStringLiteral("(the text is there)"));
+            if (!e || !e->isVisible())
+                return;
+            settle(800);
+            const QString text = e->toPlainText();
+            const auto words = [](const QString &t) {
+                QStringList l = t.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+                l.sort();
+                return l;
+            };
+            const auto choose = [&] {
+                const QTextCursor c = e->document()->find(QStringLiteral("lighthouse "));
+                e->setTextCursor(c);
+                QTextCursor middle(e->document());
+                middle.setPosition((c.selectionStart() + c.selectionEnd()) / 2);
+                return e->cursorRect(middle).center();
+            };
+            QPoint from = choose();
+            check(e->textCursor().hasSelection() && e->viewport()->rect().contains(from), who + QStringLiteral("(a word is chosen)"));
+            QString way = r.pull(e->viewport(), from, e->viewport(), e->cursorRect(QTextCursor(e->document())).center());
+            check(waitFor([&] { return e->toPlainText().trimmed().startsWith(QLatin1String("lighthouse")); }, 4000), who + QStringLiteral("a word is dragged to the beginning of the text"), way + e->toPlainText().left(80) + QStringLiteral("; ") + r.drag.heard());
+            check(words(e->toPlainText()) == words(text), who + QStringLiteral("... every word is there once"), e->toPlainText().left(120));
+            r.picture("drag-word");
+            for (int i = 0; i < 4 && e->toPlainText() != text && e->document()->isUndoAvailable(); ++i)
+                e->undo();
+            check(e->toPlainText() == text, who + QStringLiteral("... and Undo takes it back"), e->toPlainText().left(120));
+
+            const QPoint app = OtherApp::at();
+            from = choose();
+            way = r.pull(e->viewport(), from, app);
+            check(waitFor([&] { return OtherApp::took().contains(QLatin1String("lighthouse")); }, 4000), who + QStringLiteral("the word is dragged to another app, which takes it"), way + OtherApp::took() + QStringLiteral("; ") + r.drag.heard());
+            settle(600);
+            check(e->toPlainText() == text, who + QStringLiteral("... and it stays in the text, too"), e->toPlainText().left(120));
+            OtherApp::away();
+        }
+        check(texts() == before, who + QStringLiteral("the text of every chapter is unchanged"));
+        QString err;
+        check(p->save(&err), who + QStringLiteral("(saved)"), err);
+    }
+    outsideSteps({QStringLiteral("rotate 0"), QStringLiteral("ime off")}, 60000);
     finishProject(w);
     dropWindow(w);
 }

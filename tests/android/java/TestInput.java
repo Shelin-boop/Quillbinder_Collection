@@ -451,7 +451,8 @@ public class TestInput {
     /**
      * A mouse (as the emulator's mouse is one): "move x y", "down b", "up b", "click b", "sleep ms", "scroll n" (b: 1 left, 2 middle,
      * 3 right), "keydown ctrl|shift|alt", "keyup ...", "tap x y ms" (a finger), "stroke ..." (a finger, a pen or a mouse on its
-     * way, stroke()); x and y in the screen's pixels. Started on the worker thread; the answer is a ticket for pointerState.
+     * way, stroke()), "pinch ..." (two fingers, pinch()); x and y in the screen's pixels. Started on the worker thread; the answer is
+     * a ticket for pointerState.
      */
     public static int pointerStart(final Activity a, final String[] steps) {
         return ticketed(() -> runPointer(a, steps));
@@ -507,6 +508,9 @@ public class TestInput {
                         break;
                     case "stroke":
                         ok &= stroke(a, w);
+                        break;
+                    case "pinch":
+                        ok &= pinch(a, w);
                         break;
                     case "keydown": case "keyup": {
                         // a modifier key held over the pointer's steps (Ctrl or Shift with a click), into the same window
@@ -575,7 +579,8 @@ public class TestInput {
     private static boolean give(Activity a, MotionEvent e) {
         final int action = e.getActionMasked();
         final boolean touchType = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_MOVE
-                                  || action == MotionEvent.ACTION_CANCEL;
+                                  || action == MotionEvent.ACTION_CANCEL || action == MotionEvent.ACTION_POINTER_DOWN
+                                  || action == MotionEvent.ACTION_POINTER_UP;
         if (dontWait) {
             if (a == null || a.getWindow() == null)
                 return false;
@@ -741,6 +746,52 @@ public class TestInput {
         final boolean over = action == MotionEvent.ACTION_HOVER_MOVE || action == MotionEvent.ACTION_HOVER_ENTER
                              || action == MotionEvent.ACTION_HOVER_EXIT;
         return give(a, MotionEvent.obtain(over ? now : strokeDown, now, action, 1, pp, pc, keyMeta, buttons, 1f, 1f, 0, 0, source, 0));
+    }
+
+    /**
+     * (Android 0.116.0, A-W16) two fingers: "pinch ms ax ay bx by ax2 ay2 bx2 by2": the first goes down at a, the second at b a moment
+     * later, both move to their second place in ms milliseconds, rest there, and go up one after the other, as a hand's do.
+     */
+    private static boolean pinch(Activity a, String[] w) {
+        final long ms = Long.parseLong(w[1]);
+        final float[] p = new float[8];
+        for (int i = 0; i < 8; ++i)
+            p[i] = Float.parseFloat(w[2 + i]);
+        final int second = 1 << MotionEvent.ACTION_POINTER_INDEX_SHIFT;
+        strokeDown = SystemClock.uptimeMillis();
+        boolean ok = fingers(a, MotionEvent.ACTION_DOWN, 1, p[0], p[1], 0, 0);
+        SystemClock.sleep(24);
+        ok &= fingers(a, MotionEvent.ACTION_POINTER_DOWN | second, 2, p[0], p[1], p[2], p[3]);
+        final long from = SystemClock.uptimeMillis();
+        for (;;) {
+            SystemClock.sleep(8);
+            final float f = Math.min(1f, (float) (SystemClock.uptimeMillis() - from) / Math.max(1, ms));
+            ok &= fingers(a, MotionEvent.ACTION_MOVE, 2, p[0] + (p[4] - p[0]) * f, p[1] + (p[5] - p[1]) * f,
+                          p[2] + (p[6] - p[2]) * f, p[3] + (p[7] - p[3]) * f);
+            if (f >= 1f)
+                break;
+        }
+        SystemClock.sleep(60);
+        ok &= fingers(a, MotionEvent.ACTION_POINTER_UP | second, 2, p[4], p[5], p[6], p[7]);
+        SystemClock.sleep(16);
+        return fingers(a, MotionEvent.ACTION_UP, 1, p[4], p[5], 0, 0) && ok;
+    }
+
+    private static boolean fingers(Activity a, int action, int n, float x0, float y0, float x1, float y1) {
+        MotionEvent.PointerProperties[] pp = new MotionEvent.PointerProperties[n];
+        MotionEvent.PointerCoords[] pc = new MotionEvent.PointerCoords[n];
+        for (int i = 0; i < n; ++i) {
+            pp[i] = new MotionEvent.PointerProperties();
+            pp[i].id = i;
+            pp[i].toolType = MotionEvent.TOOL_TYPE_FINGER;
+            pc[i] = new MotionEvent.PointerCoords();
+            pc[i].x = i == 0 ? x0 : x1;
+            pc[i].y = i == 0 ? y0 : y1;
+            pc[i].pressure = 0.6f;
+            pc[i].size = 0.1f;
+        }
+        return give(a, MotionEvent.obtain(strokeDown, SystemClock.uptimeMillis(), action, n, pp, pc, 0, 0, 1f, 1f, 0, 0,
+                                          InputDevice.SOURCE_TOUCHSCREEN, 0));
     }
 
     private static boolean finger(Activity a, int action, float x, float y, long down) {

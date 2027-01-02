@@ -226,6 +226,12 @@ short index (under about 20 KB), so that it costs little when it is loaded.
   opens it once (`AppSettings::welcomeShown`); **Help > Welcome Project** opens it again or makes a fresh copy.
   Keep its texts short; `tests/v040_tests.cpp` checks every menu place they name. After changing files in
   `resources/welcome` or `resources/licenses`, run `python3 tools/gen-resources.py`.
+- Since 0.116.0 the tour is a folder of its own above the Draft, and the Draft is a small story, "The Ferry of Ashvale": what looks
+  at the Draft (the planning views, the revision pass, compile, the story arc) shows the story and not the tour. A new function gets
+  a page in the tour and, when it can show something, data in the story: the outline can hold plot lines and notes, dates, who appears,
+  marks of the revision pass, snapshots, keywords, and collections (`OutlineProject.h`). `tests/v0116e_tests.cpp` checks that what the
+  pages say about the story is true (for example the one wrong time in the timeline); with `QB_STORY_PART=pages` (or `pages-de`) it
+  makes a picture of every page. The same change belongs into both languages.
 - `docs/quick-start.md` is **Help > Quick Start Guide**; keep it in step with the manual.
 - **Help > Third-Party Licenses** (`src/ui/LicensesDialog.*`) shows `resources/licenses` (made by
   `tools/collect-licenses.py` from the Ubuntu packages of the AppImage's libraries; `tools/licenses-extra.json` for

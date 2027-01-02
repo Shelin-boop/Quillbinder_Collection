@@ -405,6 +405,8 @@ QTextDocument *DocumentStore::load(const QString &id, bool notes)
                 emit textEdited(id);
         }
     });
+    if (!notes)
+        emit textLoaded(id);
     return doc;
 }
 
@@ -1468,6 +1470,7 @@ void DocumentStore::setContent(const QString &id, const QTextDocument *source)
         it->dirty = true;
     recount(id);
     m_project->scheduleSave();
+    emit contentSet(id);
 }
 
 void DocumentStore::setNotesContent(const QString &id, const QTextDocument *source)

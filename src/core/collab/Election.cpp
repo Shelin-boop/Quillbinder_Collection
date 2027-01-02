@@ -2,6 +2,7 @@
 
 #include "core/TestSwitches.h"
 #include "core/collab/net/DeviceIdentity.h"
+#include <algorithm>
 #include <cstdio>
 
 namespace qb {
@@ -25,14 +26,28 @@ qint64 Election::nextEpoch() const
 // 0.111.0: the votes of the devices that can be reached decide, at least two. (Before, the majority of all devices was needed, so two devices
 // on a journey could only read as soon as the project had four.) Another group may make a host of its own meanwhile: both states are brought
 // together when they meet, as after any time without a connection.
-int Election::votesHere() const
+int Election::votesHere(int *reached) const
 {
     const int all = A.m_members.count();
     int here = 1;
     for (const QString &d : std::as_const(A.m_online))
         if (d != A.m_rec.host && d != A.selfId() && A.m_members.isMember(d))
             ++here;
+    if (reached)
+        *reached = here;
     return all <= 2 ? 0 : qMin(votesNeeded(all), qMax(2, here));
+}
+
+// 0.116.0: the votes are kept for good, so that no epoch gets two of them. One for this device itself stands for a round that is over when this device hosts, and
+// one for another device counts only as long as that one collects votes. (Before, every vote for a later epoch than the one of now stood in the way of a hand-over
+// for good. A PC that asked in vain while the server and the tablet were away, and that the server made the host afterward, never gave the project back.)
+bool Election::voteStands() const
+{
+    const AuthorityRecord &r = A.m_rec;
+    bool other = false;
+    for (auto it = r.votes.constBegin(); it != r.votes.constEnd(); ++it)
+        other = other || (it.key() > r.epoch && it.value() != A.selfId());
+    return other && A.m_cfg.clock->now() - qMax(m_votedAt, A.m_startedAt) < 2 * kElectionRoundMs;
 }
 
 void Election::tick()
@@ -60,13 +75,26 @@ void Election::tick()
     QString why;
     if (!A.m_cfg.backend->canHost(&why))
         return;
-    if (votesHere() == 0) { // two devices: the other takes over alone
+    int here = 0;
+    const int need = votesHere(&here);
+    if (need > here) // 0.116.0: nobody is there who could vote. (Before, a round every 15 s all the same: the numbers of the epochs grew, and the drive had no rest)
+        return;
+    if (need == 0) { // two devices: the other takes over alone
         m_nextAllowed = now + kElectionRetryMs;
         emit A.electionStarted(nextEpoch());
         becomeHost(nextEpoch(), {}, A.m_cfg.backend->seq(), A.m_cfg.backend->stateHash());
         return;
     }
     beginRound(nextEpoch());
+}
+
+void Election::keepVote(qint64 epoch, const QString &candidate)
+{
+    AuthorityRecord &rec = A.m_rec;
+    rec.votes.insert(epoch, candidate);
+    rec.highest = qMax(rec.highest, epoch);
+    while (rec.votes.size() > kKeepVotes) // (for an epoch below the highest one that it voted for, this device gives no vote at all)
+        rec.votes.remove(*std::min_element(rec.votes.keyBegin(), rec.votes.keyEnd()));
 }
 
 void Election::beginRound(qint64 epoch)
@@ -79,8 +107,7 @@ void Election::beginRound(qint64 epoch)
     m_votes.clear();
     m_voters.clear();
     // our own vote is written first, like every vote
-    rec.votes.insert(epoch, A.selfId());
-    rec.highest = qMax(rec.highest, epoch);
+    keepVote(epoch, A.selfId());
     if (!A.persist()) {
         rec.votes.remove(epoch);
         m_nextAllowed = A.m_cfg.clock->now() + kElectionRetryMs;
@@ -127,30 +154,8 @@ void Election::onVote(const QString &from, const QJsonObject &m)
 
 void Election::becomeHost(qint64 epoch, const QList<Vote> &votes, qint64 baseSeq, const QString &baseHash)
 {
-    AuthorityRecord &rec = A.m_rec;
-    const Proof proof = makeFailover(A.m_cfg.project, rec.epoch, epoch, baseSeq, baseHash, votes, *A.m_cfg.identity);
-    const AuthorityRecord before = rec;
-    rec.chain.append(proof);
-    rec.epoch = epoch;
-    rec.host = A.selfId();
-    rec.highest = qMax(rec.highest, epoch);
-    rec.state = AuthState::Active;
-    rec.hoTarget.clear();
-    rec.hoEpoch = rec.hoSeq = 0;
-    rec.hoHasProof = false;
-    if (!A.persist()) {
-        rec = before;
+    if (!A.hostFrom(makeFailover(A.m_cfg.project, A.m_rec.epoch, epoch, baseSeq, baseHash, votes, *A.m_cfg.identity), "failover-persisted"))
         return;
-    }
-    if (A.killed("failover-persisted"))
-        return;
-    QString err;
-    A.resetHostContact();
-    A.m_cfg.backend->lockTableLost();
-    if (!A.m_cfg.backend->startHosting(epoch, QJsonArray(), &err))
-        emit A.failed(err);
-    emit A.stateChanged(rec.state);
-    emit A.hostChanged(rec.host, epoch);
     emit A.electionFinished(true, epoch);
     A.broadcastAuthority();
 }
@@ -217,20 +222,14 @@ void Election::onRequest(const QString &from, const QJsonObject &m)
     // the vote is kept before it is given
     const bool had = rec.votes.contains(epoch);
     const qint64 oldHighest = rec.highest;
-    rec.votes.insert(epoch, from);
-    rec.highest = qMax(rec.highest, epoch);
-    while (rec.votes.size() > kKeepVotes) {
-        qint64 lowest = rec.votes.constBegin().key();
-        for (auto it = rec.votes.constBegin(); it != rec.votes.constEnd(); ++it)
-            lowest = qMin(lowest, it.key());
-        rec.votes.remove(lowest);
-    }
+    keepVote(epoch, from);
     if (!A.persist()) {
         if (!had)
             rec.votes.remove(epoch);
         rec.highest = oldHighest;
         return;
     }
+    m_votedAt = now;
     if (A.killed("vote-persisted"))
         return;
     const QByteArray sig = A.m_cfg.identity->sign(voteBytes(A.m_cfg.project, epoch, from, seq, hash, A.selfId()));

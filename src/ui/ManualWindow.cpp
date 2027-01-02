@@ -3,6 +3,7 @@
 #include "AppInfo.h"
 #include "ui/Inspector.h"
 #include "ui/Language.h"
+#include "ui/StoryWindow.h"
 
 #include <QAbstractTextDocumentLayout>
 #include <QAction>
@@ -543,6 +544,12 @@ QString sectionForWindow(const QWidget *window)
         {QStringLiteral("qb::ExportFilesDialog"), QStringLiteral("Exporting documents")},
         {QStringLiteral("qb::ObjectChooser"), QStringLiteral("Objects: characters, locations, and more")},
         {QStringLiteral("qb::ObjectTemplatesDialog"), QStringLiteral("Objects: characters, locations, and more")},
+        {QStringLiteral("qb::SeriesDialog"), QStringLiteral("The world of a series")},
+        {QStringLiteral("qb::SeriesJoinDialog"), QStringLiteral("The world of a series")},
+        {QStringLiteral("qb::SeriesVersionsDialog"), QStringLiteral("The world of a series")},
+        {QStringLiteral("qb::story::NamesDialog"), QStringLiteral("Who appears where")},
+        {QStringLiteral("qb::story::LineDialog"), QStringLiteral("The plot grid")},
+        {QStringLiteral("qb::story::CalendarDialog"), QStringLiteral("The story timeline")},
         {QStringLiteral("qb::MindMapOptionsDialog"), QStringLiteral("Mind maps")},
         {QStringLiteral("qb::ConvertQuotesDialog"), QStringLiteral("Corrections while typing")},
         {QStringLiteral("qb::ScriptSettingsDialog"), QStringLiteral("Scriptwriting")},
@@ -551,6 +558,8 @@ QString sectionForWindow(const QWidget *window)
         {QStringLiteral("qb::CommandFinder"), QStringLiteral("The menus")},
         {QStringLiteral("qb::CompositionWindow"), QStringLiteral("Focus mode")},
     };
+    if (const auto *story = qobject_cast<const story::StoryWindow *>(window)) // (the page that is open in it)
+        return story->tab() == story::StoryWindow::PlotTab ? QStringLiteral("The plot grid") : story->tab() == story::StoryWindow::TimeTab ? QStringLiteral("The story timeline") : QStringLiteral("Who appears where");
     return map.value(QString::fromLatin1(window->metaObject()->className()));
 }
 

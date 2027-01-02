@@ -22,6 +22,7 @@
 #include <QHeaderView>
 #include <QInputDialog>
 #include <QLabel>
+#include <QScreen>
 #include <QListWidget>
 #include <QMenu>
 #include <QProgressBar>
@@ -60,9 +61,19 @@ QString pickItem(QWidget *parent, const QString &title, const QString &label, co
 {
     if (dialogHooks().pickItem)
         return dialogHooks().pickItem(parent, title, label, items);
-    bool ok = false;
-    const QString t = QInputDialog::getItem(parent, title, label, items, 0, false, &ok);
-    return ok ? t : QString();
+    QInputDialog d(parent);
+    d.setObjectName(QStringLiteral("liveSyncPick"));
+    d.setWindowTitle(title);
+    d.setLabelText(label);
+    d.setComboBoxItems(items);
+    d.setComboBoxEditable(false);
+    // (Android 0.116.0) a long sentence above the list gets a second line; before, it made the window wider than a tablet that is held upright
+    if (auto *text = d.findChild<QLabel *>()) {
+        const int wide = text->sizeHint().width();
+        text->setWordWrap(true);
+        text->setMinimumWidth(qMin(wide, d.screen()->availableGeometry().width() - 80));
+    }
+    return d.exec() == QDialog::Accepted ? d.textValue() : QString();
 }
 
 bool earlierSharingFlow(QWidget *parent, const QString &folder)
@@ -164,8 +175,11 @@ bool transferHostingFlow(QWidget *parent, const QString &uuid)
         }
     if (names.isEmpty())
         return false;
-    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"),
-                                  QCoreApplication::translate("LiveSync", "Hand hosting of this project to:"), names);
+    QString text = QCoreApplication::translate("LiveSync", "Hand hosting of this project to:");
+    if (const QString server = liveSyncControl().mainServer(uuid); !server.isEmpty()) // (0.116.0)
+        text = QCoreApplication::translate("LiveSync", "The server \"%1\" hosts this project whenever it is there.\nAnother device that you choose here keeps hosting it, until you hand it to the server again.").arg(server) +
+               QStringLiteral("\n\n") + text;
+    const QString pick = pickItem(parent, QCoreApplication::translate("LiveSync", "Transfer Hosting"), text, names);
     if (pick.isEmpty() || !ids.contains(pick))
         return false;
     liveSyncControl().transferHosting(uuid, ids.value(pick));

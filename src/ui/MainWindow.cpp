@@ -1,3 +1,4 @@
+#include "ui/RevisionList.h"
 #include "ui/LicensesDialog.h"
 #include "core/OtherApps.h"
 #include "core/PathSafety.h"
@@ -84,7 +85,9 @@
 #include "ui/MindMapController.h"
 #include "ui/MindMapDoc.h"
 #include "ui/MindMapUi.h"
+#include "core/SeriesPlaces.h"
 #include "ui/ObjectsUi.h"
+#include "ui/SeriesUi.h"
 #include "ui/ColorPickButton.h"
 #include "ui/ViewMemory.h"
 #include "ui/MindMapView.h"
@@ -103,6 +106,7 @@
 #include "ui/Profiles.h"
 #include "ui/SpellChecker.h"
 #include "ui/StartDialog.h"
+#include "ui/StoryWindow.h"
 #include "ui/StyleDialogs.h"
 #include "ui/TargetLineEdit.h"
 #include "ui/TextColumnView.h"
@@ -397,6 +401,7 @@ MainWindow::MainWindow()
     createActions();
     createExtraActions();
     createToolActions();
+    createRevisionTab(); // 0.116.0
     createPaneActions(); // 0.93.0: View > Layout
     createSmallActions(); // 0.99.0 (item 122): View > Small Interface
     createMenus();
@@ -1674,6 +1679,13 @@ void MainWindow::createActions()
                 if (ObjectsWindow *ow = ObjectsWindow::open(m_project.get(), cur, this))
                     shareShortcuts(ow); // Ctrl+B and the like in the text of objects (0.21.1)
             }));
+    // 0.116.0: who appears where, the plot grid, the story timeline: one window with three views
+    const auto storyView = [this, act, withProject](const QString &key, const QString &text, const QString &icon, story::StoryWindow::Tab tab) {
+        connect(act(key, text, icon), &QAction::triggered, this, withProject([this, tab] { openStoryWindow(int(tab)); }));
+    };
+    storyView(QStringLiteral("storyAppears"), tr("W&ho Appears Where"), QStringLiteral("user-identity"), story::StoryWindow::AppearsTab);
+    storyView(QStringLiteral("storyPlot"), tr("Plot &Grid"), QStringLiteral("qb-tables"), story::StoryWindow::PlotTab);
+    storyView(QStringLiteral("storyTime"), tr("Stor&y Timeline"), QStringLiteral("view-time-schedule-baselined"), story::StoryWindow::TimeTab);
     connect(act(QStringLiteral("objectTemplates"), tr("&Object Templates and Colors…")), &QAction::triggered, this,
             withProject([this] { ObjectTemplatesDialog::run(m_project.get(), m_inspector->objectsPanel()->category(), this); }));
     connect(act(QStringLiteral("hyperlink"), tr("Insert &Web Link…"), QStringLiteral("insert-link")), &QAction::triggered, this,
@@ -1901,6 +1913,10 @@ void MainWindow::createActions()
                 HistoryDialog d(m_project.get(), this);
                 d.exec();
             }));
+    connect(act(QStringLiteral("revisionPass"), tr("Revision P&ass"), QStringLiteral("qb-revision")), &QAction::triggered, this,
+            withProject([this] { openRevisionPass(); }));
+    connect(act(QStringLiteral("revisionList"), tr("Revision To-Do List"), QStringLiteral("qb-revision-list")), &QAction::triggered, this,
+            withProject([this] { showRevisionList(); }));
     connect(act(QStringLiteral("emptyTrash"), tr("&Empty Trash…"), QStringLiteral("trash-empty")), &QAction::triggered, this,
             withProject([this] {
                 if (m_project->trash()->children.isEmpty())
@@ -1930,6 +1946,8 @@ void MainWindow::createActions()
     // Project > Check and Clean Up (0.114.0)
     connect(act(QStringLiteral("checkProject"), tr("&Check and Clean Up…"), QStringLiteral("edit-find")), &QAction::triggered, this,
             withProject([this] { checkProject(); }));
+    // Project > Series (0.116.0): the characters, places and things that the books of a series share
+    connect(act(QStringLiteral("series"), tr("Ser&ies…"), QStringLiteral("qb-book-blue")), &QAction::triggered, this, withProject([this] { showSeries(); }));
     connect(act(QStringLiteral("showProjectFolder"), tr("Show Project in &File Manager"), QStringLiteral("folder-open")),
             &QAction::triggered, this, withProject([this] { QDesktopServices::openUrl(QUrl::fromLocalFile(m_project->displayFolder())); }));
 
@@ -2789,6 +2807,8 @@ bool MainWindow::objectFormat(const QString &key, ObjectTextEdit *o)
 void MainWindow::updateActions()
 {
     const bool has = m_project != nullptr;
+    if (m_revisionList && m_revisionList->isVisible()) // 0.116.0: another document may be in the editor: its marks are shown
+        m_revisionShow->start();
     refreshStatusBox(); // 0.103.1 (item 227): the Status toolbar follows the selection
     if (m_iconBar)
         for (QAction *ac : m_iconBar->actions())
@@ -2796,14 +2816,15 @@ void MainWindow::updateActions()
                 ac->setEnabled(has);
     for (const char *k : {"save", "saveTemplate", "backupNow", "backupTo", "importFiles", "importWebPage", "importSplit", "exportFiles",
                           "compile", "closeProject", "newText", "newFolder", "projectSettings", "settingsExport", "settingsImport", "targets", "keywords",
-                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "statistics", "history", "emptyTrash", "deleteSnapshots", "checkProject", "series", "showProjectFolder", "projectSearch", "projectReplace", "findFormat",
+                          "revisionPass", "revisionList",
                           "findFormatNext", "findFormatPrev", "trash", "duplicate",
                           "rename", "openOther", "quickRef", "split", "splitTitle", "merge", "toFolder", "toText", "group", "sheetToObject",
                           "includeCompile", "snapshot", "snapshotTitle", "bookmark", "reveal", "lock", "composition",
                           "viewText", "viewCork", "viewOutline", "moveUp", "moveDown", "moveLeft", "moveRight", "docLink",
                           "back", "forward", "prevDoc", "nextDoc", "printSettings", "openInEditor", "closeQuickRefs",
                           "defaultTextFormatting", "pageView", "pageSetup", "openCopyholder", "enclosingGroup", "inspect0", "inspect1", "inspect2", "inspect3", "inspect4", "inspect5", "inspect6",
-                          "objectLink", "objectsWindow", "objectTemplates",
+                          "objectLink", "objectsWindow", "objectTemplates", "storyAppears", "storyPlot", "storyTime",
                           "resetIcon", "iconFromText", "manageIcons", "compareFile", "compareByChapter", "compareStepByStep",
                           "saveAs", "saveCopyScrivener", "saveCopyQuillbinder"})
         a[QLatin1String(k)]->setEnabled(has);
@@ -3698,6 +3719,8 @@ bool MainWindow::openProject(const QString &path)
     // object files that could not be read (0.20): they stay as they are, the writer is told
     if (m_project && !m_project->objects()->warnings().isEmpty())
         notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->warnings().join(QLatin1Char('\n'));
+    if (m_project && !m_project->objects()->world()->problem().isEmpty()) // 0.116.0
+        notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + m_project->objects()->world()->problem();
     if (m_project)
         if (const QString told = bringBackCutOffCleanup(); !told.isEmpty())
             notice += (notice.isEmpty() ? QString() : QStringLiteral("\n\n")) + told;
@@ -3904,7 +3927,15 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     });
     connect(proj, &Project::saved, this, &MainWindow::noteSaved);
     // 0.70.0 (audit A U-01): mind map boards not saved go into the emergency copy with the texts
-    proj->emergencyExtra = [proj](const QString &dir, QString *error, CopyTally *tally) { return mindmaps::writeUnsaved(proj, dir, error, tally); };
+    proj->emergencyExtra = [proj](const QString &dir, QString *error, CopyTally *tally) {
+        int n = mindmaps::writeUnsaved(proj, dir, error, tally);
+        if (const story::Board *board = story::Board::existing(proj))
+            n += board->writeUnsaved(dir, tally); // 0.116.0: plot notes, dates, who appears where
+        return n;
+    };
+    connect(story::Board::of(proj), &story::Board::saveFailed, this, [this](const QString &why) {
+        showStatusNote(tr("The notes of the story window could not be saved. They stay here, and saving is tried again every ten seconds. (%1)").arg(why), 0);
+    });
     // 0.64.1: a document deleted for good leaves every pane that shows it (Empty Trash does this
     // itself; any other way of deleting now does it too)
     connect(proj->model(), &BinderModel::itemsAboutToBeDeleted, this, [this](const QList<BinderItem *> &gone) {
@@ -3972,6 +4003,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     crash::note(QStringLiteral("project opened: #%1 (%2 items)").arg(backup::projectId(proj)).arg(proj->allItems().size()));
     sysinfo::refresh(proj);
     restoreUiState();
+    revisionProjectOpened(); // 0.116.0 (after it: a tab that this project does not need is not in front)
     m_uiReady = true;
     updateWindowTitle();
     updateTargetsDisplay();
@@ -4023,6 +4055,7 @@ bool MainWindow::adoptProject(std::unique_ptr<Project> p, bool isNew)
     // 0.111.0: here, for every way a project comes into the window (before, only openProject did it: Share This Project... and Put on the
     // Server... stayed off in a new project, the welcome project, an imported one and after Save As, until it was opened again)
     liveSyncAdopted();
+    beginSeries(); // 0.116.0 (after Live Sync: it says whether this device may change the project)
     return true;
 }
 
@@ -4091,6 +4124,8 @@ bool MainWindow::closeProject()
     // 0.109.0 (item 380): what the panes show is kept while they let go of it (a cancelled close keeps it going)
     m_uiReady = false;
     const auto closingEnds = qScopeGuard([this] { m_uiReady = m_project != nullptr; });
+    if (!closeRevision()) // 0.116.0: (its pages are being made: a moment later)
+        return false;
     if (m_composition)
         m_composition->close();
     // audio and video stop; where they were goes into the project's state
@@ -4110,8 +4145,16 @@ bool MainWindow::closeProject()
     const bool boardsSaved = mindmaps::saveAll(m_project.get(), &boardErr);
     bool discardBoards = false;
     ObjectsWindow::closeFor(m_project.get());
+    // 0.116.0: the plot notes, dates, and corrections of the story window: what is being typed is kept and written now
+    story::StoryWindow::closeFor(m_project.get());
+    QString storyErr;
+    const bool storySaved = !story::Board::existing(m_project.get()) || story::Board::existing(m_project.get())->flush(&storyErr);
     QString err;
     bool projectSaved = m_project->save(&err);
+    if (!storySaved) {
+        projectSaved = false;
+        err = err.isEmpty() ? storyErr : err + QLatin1Char('\n') + storyErr;
+    }
     if (!boardsSaved) {
         projectSaved = false;
         err = err.isEmpty() ? boardErr : err + QLatin1Char('\n') + boardErr;
@@ -4202,6 +4245,8 @@ bool MainWindow::closeProject()
     clearBinderSteps();
     if (m_readAloud)
         m_readAloud->stopForClose();   // 0.100.0: closing the project ends a reading that this window started
+    m_revisionList->setMarks(nullptr, nullptr); // 0.116.0
+    m_inspector->setExtraTabVisible(QStringLiteral("revision"), false);
     m_project.reset();
     clearQuickFindings(true); // 0.109.2: the quick search's findings and arrows were of this project (its text stays)
     m_hostedOffline = false;
@@ -4611,6 +4656,9 @@ void MainWindow::showEmergencyNotice()
 
 void MainWindow::changeEvent(QEvent *e)
 {
+    if (e->type() == QEvent::ActivationChange && isActiveWindow() && m_project)
+        if (series::Exchange *x = seriesui::exchangeOf(m_project.get())) // 0.116.0: another book may have been changed meanwhile
+            x->soon();
     if (e->type() == QEvent::ActivationChange && !isActiveWindow() && m_project) {
         // switching to another program: a full save (the .scriv gets its search index and the
         // rest); a window of this program taking over (a dialog, a panel, the composition

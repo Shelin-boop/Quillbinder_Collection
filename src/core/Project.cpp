@@ -1,4 +1,5 @@
 #include "core/Project.h"
+#include "core/RevisionMarks.h"
 #include "core/ProjectPapers.h"
 #include <QSet>
 #include <QDirIterator>
@@ -14,6 +15,7 @@
 #include "core/Paths.h"
 #include "core/Timing.h"
 #include "core/Objects.h"
+#include "core/Series.h"
 #include "core/BinderModel.h"
 #include "core/DocumentStore.h"
 #include "import/ScrivenerFormat.h"
@@ -1158,6 +1160,8 @@ EmergencyReport Project::makeEmergencyCopy(const QString &parent)
         emergencyExtra(dir, &firstError, &rep.tally);
     if (m_objects)
         m_objects->writeUnsaved(dir, &rep.tally);
+    if (m_revision)
+        m_revision->writeUnsaved(dir, &rep.tally); // (0.116.0)
     // 0.93.0: the project file as it is in memory (binder, titles, labels): when the real one cannot be written, the
     // changes of the binder are not lost
     // The copy must not open as a project (and must never share the original's backup ID): the file's name ends in ".copy"
@@ -1334,6 +1338,15 @@ bool Project::writeUnsavedInto(const QString &folder, const QString &indexFileNa
                 first = tally.missing.first();
         }
     }
+    if (m_revision) { // 0.116.0: the marks of the revision pass
+        CopyTally tally;
+        m_revision->writeUnsaved(folder, &tally);
+        if (!tally.missing.isEmpty()) {
+            ok = false;
+            if (first.isEmpty())
+                first = tally.missing.first();
+        }
+    }
     // the project file as it is in memory (binder, titles, labels, counts)
     QString why;
     if (!safesave::writeFile(QDir(folder).filePath(indexFileName.isEmpty() ? QFileInfo(m_indexFile).fileName() : indexFileName), indexBytes(), &why)) {
@@ -1380,10 +1393,21 @@ objects::Store *Project::objects()
 {
     if (!m_objects) {
         m_objects = new objects::Store(m_folder, this);
+        // (not the project as the service of a shared one holds it, m_timedSave: that one only keeps what the windows send)
+        m_objects->world()->mayChange = [this](const QString &resource) { return !m_timedSave && !liveReadOnly() && canChange(resource); };
         m_objects->load();
         connect(m_objects, &objects::Store::dirtied, this, &Project::scheduleSave);
+        if (m_objects->isDirty()) // 0.116.0: an object of a series that was changed by a program that knows no series
+            scheduleSave();
     }
     return m_objects;
+}
+
+revision::Marks *Project::revisionMarks()
+{
+    if (!m_revision)
+        m_revision = new revision::Marks(this);
+    return m_revision;
 }
 
 bool Project::autosave(QString *error) { return saveImpl(error, true); }
@@ -1392,6 +1416,8 @@ bool Project::save(QString *error)
 {
     QString why;
     const bool ok = saveImpl(&why, false);
+    if (m_revision)
+        m_revision->flush(); // (0.116.0; a failure is told by its own signal and counts as unsaved)
     if (error)
         *error = why;
     else if (!ok)

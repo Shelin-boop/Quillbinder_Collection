@@ -410,6 +410,15 @@ struct Win {
                          [this](const QString &r, const QString &holder, const QString &why) { error = r + QStringLiteral(" is not given: ") + holder + QLatin1Char(' ') + why; });
         return true;
     }
+    // as the program closes a project: what was saved is handed to the service first (MainWindow's closing). Without it a change that waited for the
+    // answer about the one before was gone with this window, and no fault of the program (Windows' complete test of 2027-01-02, v0113s)
+    bool close(QString *why = nullptr)
+    {
+        const bool ok = !client || !project || stale || client->handOver(why, 15000);
+        project.reset();
+        client.reset();
+        return ok;
+    }
     bool write(const QString &docId, const QString &text)
     {
         if (stale && !open(*service, folder))

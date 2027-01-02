@@ -257,7 +257,7 @@ static void labelChecks(MainWindow &w)
     check(!stale.match(manual).hasMatch() && !stale.match(quick).hasMatch(), QStringLiteral("... no label is written out in them"));
     // (F1, item 158) Android's own version and label: the README's APK names them; its Linux links are Linux's check
     // (Android 0.110.0: a version without a label has no word there, as v050 reads it)
-    check(readme.contains(QStringLiteral("Quillbinder-%1%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label.isEmpty() ? QString() : QLatin1Char('-') + label)),
+    check(readme.contains(QStringLiteral("Quillbinder-%1-Android.apk").arg(QLatin1String(QB_APP_VERSION))),
           QStringLiteral("the README names Android's version and label in its APK's name"));
     for (const char *name : {"manual", "quickStart"}) {
         QAction *a = act(w, name);

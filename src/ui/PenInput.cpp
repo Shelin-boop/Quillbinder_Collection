@@ -39,15 +39,17 @@ void PenInput::feed(const Sample &sample)
 void PenInput::feedTablet(const QTabletEvent *e)
 {
     Sample s;
+    s.told = m_sample.told;
     switch (e->type()) {
     case QEvent::TabletPress:
+        s.inRange = s.tipDown = true;
+        break;
     case QEvent::TabletMove:
-        s.inRange = true;
-        s.tipDown = e->type() == QEvent::TabletPress || (e->buttons() & Qt::LeftButton);
+        s.inRange = !s.told || m_sample.inRange;
+        s.tipDown = (e->buttons() & Qt::LeftButton) && (!s.told || m_sample.tipDown);
         break;
     case QEvent::TabletRelease:
-        s.inRange = true;
-        s.tipDown = false;
+        s.inRange = !s.told || m_sample.inRange;
         break;
     case QEvent::TabletEnterProximity:
         s.inRange = true;

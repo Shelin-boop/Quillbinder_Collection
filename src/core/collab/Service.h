@@ -159,6 +159,7 @@ public:
     bool isHosting(const QString &uuid) const;
     HostSession *hostSession(const QString &uuid) const;
     ClientSession *clientSession(const QString &uuid) const; // also the loopback session of a hosted project
+    bool worksAlone(const QString &uuid) const; // the host is away, and this device goes on by itself: clientSession() is the loopback session then, and Ready
 
     // ---- joining
     // joins `uuid` hosted by the paired device `hostDeviceId`; the replica is made under the replicas folder. The address is where
@@ -310,6 +311,8 @@ public:
     QStringList directLinks(const QString &uuid) const;
     // 0.111.0: the device said lately (beside its presence messages) that its copy of the project is complete, so that it could host it
     bool copyComplete(const QString &uuid, const QString &deviceId) const;
+    void takeNoMore() { m_takesNoMore = true; } // 0.116.0: this server is about to end and hands its projects over: it is given none back
+    bool isServer(const QString &deviceId) const; // 0.116.0: a Quillbinder server that this device is paired with, or this one itself
     // an address a device was reached at, or named in its signed presence messages: the newest first, four at most
     void learnAddress(const QString &device, const QString &address, quint16 port);
     QList<QPair<QString, quint16>> addressesOf(const QString &deviceId) const { return m_addrs.value(deviceId); }
@@ -460,7 +463,6 @@ private:
     // 0.113.0, for KeyAccess
     HostSession *servingHost(const QString &uuid) const;     // the session that serves the other devices, when this device hosts the project
     ClientSession *remoteSession(const QString &uuid) const; // ... the one with the host, when another one does
-    bool worksAlone(const QString &uuid) const;
     QByteArray identityOf(const QString &uuid, const QString &device) const;
     void keysChanged(const QString &uuid);
     void noteReseal(const QString &folder);
@@ -653,6 +655,7 @@ private:
     void refreshDiscovery();
     QString replicaFolderFor(const QString &uuid, const QString &title) const;
 
+    bool m_takesNoMore = false;
     Config m_cfg;
     bool m_running = false;
     bool m_keepHosting = false;

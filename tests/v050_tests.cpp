@@ -592,7 +592,7 @@ int main(int argc, char **argv)
         const QString readme = QString::fromUtf8(readAll(kSource + QStringLiteral("/README.md")));
         const QString label = QStringLiteral(QB_APP_VERSION_LABEL);
         check(readme.contains(QLatin1String("## Download"))
-                  && readme.contains(QStringLiteral("Quillbinder-%1%2-android-arm64.apk").arg(QLatin1String(QB_APP_VERSION), label.isEmpty() ? QString() : QLatin1Char('-') + label))
+                  && readme.contains(QStringLiteral("Quillbinder-%1-Android.apk").arg(QLatin1String(QB_APP_VERSION)))
                   && readme.contains(QLatin1String("releases/tag/third-party-sources")),
               QStringLiteral("Android: README names this version's APK (%1) and where the sources are").arg(label));
     }

@@ -3,6 +3,7 @@
 // into the Linux or Windows program.
 #include "android/Mobile.h"
 #include "ui/ColorPickButton.h"
+#include "ui/RevisionWindow.h"
 #include "ui/WindowCare.h"
 
 #include <QAbstractButton>
@@ -527,6 +528,8 @@ public:
                 keepOutOfPictures(static_cast<QWidget *>(o));
             if (auto *stack = qobject_cast<QStackedWidget *>(o))
                 slimStack(stack);
+            if (o->isWidgetType())
+                addedEnd(static_cast<QWidget *>(o));
             if (auto *menu = qobject_cast<QMenu *>(o)) {
                 keepBelowBar(menu);
                 // (Android 0.95.0, to-do item 107) the start check waits for this line before it sends keys to the menu,
@@ -684,6 +687,12 @@ private:
                 front = w;
         if (!front)
             return false;
+        // (Android 0.116.0) first what is open beside a mark on the pages, then the window with the pages
+        if (auto *r = qobject_cast<RevisionWindow *>(front); r && r->bubble()->isVisible()) {
+            qCInfo(lcCare, "tablet: Back closes %s", qPrintable(r->bubble()->objectName()));
+            r->bubble()->done();
+            return true;
+        }
         qCInfo(lcCare, "tablet: Back closes %s", qPrintable(front->objectName()));
         if (auto *d = qobject_cast<QDialog *>(front))
             d->reject();

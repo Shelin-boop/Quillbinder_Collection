@@ -4,6 +4,7 @@
 #include "core/DocumentStore.h"
 #include "core/Objects.h"
 #include "core/Project.h"
+#include "core/Series.h"
 #include "core/collab/Gate.h"
 #include "core/collab/IndexDiff.h"
 #include "core/collab/OpApply.h"
@@ -154,9 +155,12 @@ TakenIn takeIn(Project *p, ServiceClient *client, bool own, const QJsonArray &op
                 docs.insert(info.id);
             else if (info.kind == PathKind::Object || info.kind == PathKind::ObjectSchema)
                 objects << path;
-            else if (info.kind == PathKind::ToolData) // item 170: the tool reads its data again
+            else if (series::isPart(path)) // 0.116.0: the sheets of a series belong to the objects (read after them)
+                objects << path;
+            else if (info.kind == PathKind::ToolData) { // item 170: the tool reads its data again
                 out.tools.insert(info.id);
-            else if (info.kind == PathKind::MindMap)
+                out.toolFiles << path;
+            } else if (info.kind == PathKind::MindMap)
                 maps << info.id;
             if (info.kind == PathKind::Text || info.kind == PathKind::Notes || info.kind == PathKind::MediaFile || info.kind == PathKind::DocPicture
                 || info.kind == PathKind::MindMap || info.kind == PathKind::Snapshot)

@@ -945,6 +945,9 @@ run_case() {
   case "$id" in A-W*) { "$ADB" logcat -d -v time 2>/dev/null | tr -d '\r' | grep -E "ImeTracker|InsetsController|InputMethodManager|QtInputDelegate|keyboard: |fingers: " | tail -1500 | cut -c1-260
                         "$ADB" shell dumpsys input_method < /dev/null 2>/dev/null | tr -d '\r' | grep -iA400 -E "ImeTracker|ShowHideHistory" | head -900 | cut -c1-260
                       } > "$OUT/st-logs/$name/ime-log.txt" ;; esac
+  # (Android 0.116.0) what Android and Qt said about a drag, which is Android's own since Qt 6.12 (A-W17, A-W18)
+  case "$id" in A-W1[78]*) "$ADB" logcat -d -v time 2>/dev/null | tr -d '\r' | grep -v s_glBind | grep -i -E "drag|transfer.*touch|touch.*transfer|[WE]/(default|qt\.|View|ViewRootImpl|WindowManager|InputDispatcher|InputManager)|fingers: " \
+                             | tail -1200 | cut -c1-300 > "$OUT/st-logs/$name/drag-log.txt" ;; esac
   # (Android 0.106.0, items 341 to 344) the case's second processes (tests/android/childrun.h): what Android said about starting
   # them, and each slot's files (arguments, exit code, output); with the case's own program.log
   "$ADB" logcat -d -v time 2>/dev/null | grep -E "ChildActivity|:child[1-5]|qbchild|START u0 .*$PKG|Start proc [0-9]+:$PKG|Process $PKG|libqbchild|avc: denied.*$PKG|test (mouse|pointer|scroll|key|keys|sender)" \

@@ -5,11 +5,13 @@
 #include "core/ModelMemory.h"
 #include "core/Paths.h"
 #include "core/Project.h"
+#include "core/StoryBoard.h"
 #include "ui/AppSettings.h"
 #include "ui/KeyboardLayout.h"
 #include "ui/MainWindow.h"
 #include "ui/MindMapDoc.h"
 #include "ui/SpellChecker.h"
+#include "ui/StoryWindow.h"
 
 #include <QAction>
 #include <QApplication>
@@ -94,12 +96,20 @@ bool saveAllNow(QMainWindow *window)
     Project *project = main ? main->project() : nullptr;
     if (!project)
         return true;
-    QString boardError, error;
+    main->keepRevisionNotes(); // (Android 0.116.0: a note that is just being typed)
+    story::StoryWindow::keepTyped(project);
+    QString boardError, storyError, error;
     const bool boards = mindmaps::saveAll(project, &boardError);
+    story::Board *notes = story::Board::existing(project); // (who appears where, plot notes, dates)
+    const bool noted = !notes || notes->flush(&storyError);
     bool saved = project->save(&error);
     if (!boards) {
         saved = false;
         error = error.isEmpty() ? boardError : error + QLatin1Char('\n') + boardError;
+    }
+    if (!noted) {
+        saved = false;
+        error = error.isEmpty() ? storyError : error + QLatin1Char('\n') + storyError;
     }
     // (Android 0.111.0) a shared project: its Live Sync service keeps what was saved in its own files (the outbox) until another device
     // has it. Android may end the program without a word from now on, so the service has it before this function ends

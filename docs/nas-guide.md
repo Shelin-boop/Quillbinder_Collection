@@ -76,7 +76,7 @@ If the NAS says that it cannot fetch the image, or if your NAS has no access to 
 
 You can bring the image to the NAS as a file.
 
-1. On your computer, open the [download page of {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Under **Servers**, download the file `quillbinder-server-<version>-docker-image.tar.gz`. Do not unpack it.
+1. On your computer, open the [download page of {{APP}}](https://shelin-boop.github.io/Quillbinder_Collection/). Under **Servers**, download the file `Quillbinder-<version>-Linux-NAS-Server.tar.gz`. Do not unpack it.
 2. **Copy this file into a folder on the NAS,** for example into the folder `quillbinder` that you made. This step is easily missed: the Docker app can only choose files that are on the NAS, not files on your computer.
 3. In the Docker app, choose **Image**, and there the button for importing (it may be named differently in your version, for example "Import", "Add", or "Local"). Choose the file on the NAS. The import takes a moment; after it the list shows `ghcr.io/shelin-boop/quillbinder-server`.
 4. Go back to 2.4 and press **Deploy**. The NAS now takes the image that is there. The file may be deleted afterward.
@@ -111,7 +111,7 @@ A device that is let in can open and change every project on the server that is 
 
 From then on, the server hosts the project. You go on writing as before, and none of your other devices has to be switched on for that. Projects in Scrivener format cannot be put on a server; save them as a {{APP}} project first.
 
-While the server is switched off, or being updated, one of your devices hosts the project. The server gets it back by itself about a minute after it is there again, or at once when you close {{APP}} on that device.
+The server is the main host of every project on it. While it is switched off, or being updated, one of your devices stands in. A few seconds after the server is there again, it gets the project back by itself, in the next short pause in your typing; you need not close anything, and no other device has to be on. When the device that stood in was switched off or is asleep, the server takes over after two minutes. To let another device host a project for good, choose **Transfer Hosting...** on the server's page.
 
 ### 3.3 Open the project on another device
 

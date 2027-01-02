@@ -37,6 +37,9 @@ import re
 import subprocess
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import file_names  # noqa: E402 (beside this file: what a file of a release is, by its name)
+
 HEADINGS = [
     "## 1 Functionality",
     "## 2 UI, behavior, file formats, interfaces, protocols",
@@ -355,7 +358,7 @@ def previous_release(repo, args, releases, commit):
     limit = when(own[0]) if own and when(own[0]) else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     cands = [r for r in releases
              if not r.get("draft") and r.get("tag_name") != args.tag and TAG_RE.match(r.get("tag_name", ""))
-             and any((a.get("name") if isinstance(a, dict) else a).endswith("x86_64.AppImage") for a in r.get("assets", []))
+             and any(file_names.kind(a.get("name") if isinstance(a, dict) else a) in (("linux", "full"), ("linux", "small")) for a in r.get("assets", []))
              and when(r) and when(r) < limit]
     for r in sorted(cands, key=when, reverse=True):
         c = release_commit(repo, args, r)

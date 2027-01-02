@@ -1,5 +1,7 @@
 #include "core/collab/Reconcile.h"
 
+#include "core/Series.h"
+#include "core/StoryBoard.h"
 #include "core/collab/PathClass.h"
 
 #include <QCryptographicHash>
@@ -340,6 +342,9 @@ private:
     void oneFile(const QString &path);
     void files();
     void snapshotTitles(const QString &path, Chunk &c);
+    bool fileOfBoth(const QString &path, Chunk &c, const std::function<QByteArray(const QByteArray &, const QByteArray &, const QByteArray &)> &merge);
+    QString commonOf(const QString &key) const;
+    bool inSeries(const QString &path, const QString &id);
     bool ownTitle(const QString &path);
     bool putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QString &doc, const QString &there, const QString &here, QString *result);
     void deletions();
@@ -527,6 +532,16 @@ void Work::items()
     }
 }
 
+// what both sides were made from, as far as it was written down ("": not known)
+QString Work::commonOf(const QString &key) const
+{
+    if (in.earlier)
+        for (const auto &[v, element] : in.earlier(key))
+            if (va(key).holds(v) && vb(key).holds(v))
+                return element;
+    return QString();
+}
+
 // two versions of an element, both made from an earlier one: false when there is nothing to say (the host's stands and is all)
 bool Work::putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QString &doc, const QString &there, const QString &here, QString *result)
 {
@@ -534,13 +549,7 @@ bool Work::putParts(Chunk &c, Conflict::Kind kind, const QString &key, const QSt
         *result = there.isEmpty() ? here : there;
         return true;
     }
-    QString base;
-    if (in.earlier)
-        for (const auto &[v, element] : in.earlier(key))
-            if (va(key).holds(v) && vb(key).holds(v)) {
-                base = element;
-                break;
-            }
+    const QString base = commonOf(key);
     const bool hereStands = !doc.isEmpty() && in.writing.contains(doc) && !in.yield.contains(doc);
     QStringList names;
     QString standing, other;
@@ -692,6 +701,37 @@ void Work::snapshotTitles(const QString &path, Chunk &c)
     give(c, key, decided(key, in.here.versions.of(key)));
 }
 
+// 0.116.0: a file of the series or of the story's tables, changed on both sides: one that has everything of both. False: one of them is damaged,
+// or the two do not fit together (a question as for any file)
+bool Work::fileOfBoth(const QString &path, Chunk &c, const std::function<QByteArray(const QByteArray &, const QByteArray &, const QByteArray &)> &merge)
+{
+    QByteArray here, there;
+    if (!readHere(path, &here) || !readThere(path, &there))
+        return true; // (it is asked for, or the whole plan has an error)
+    const QString key = fileKey(path);
+    const QByteArray both = merge(there, here, commonOf(key).toUtf8());
+    if (both.isEmpty())
+        return false;
+    if (both != there)
+        putMade(c, path, both);
+    give(c, key, decided(key, in.here.versions.of(key)));
+    return true;
+}
+
+// ... and an object of the series, changed on both sides: whether the sheet of the series has all that it says here
+bool Work::inSeries(const QString &path, const QString &id)
+{
+    const QString sheet = series::folderName() + QLatin1Char('/') + id + QStringLiteral(".json");
+    QByteArray here, there, a, b;
+    if (!fa.contains(sheet) || !fb.contains(sheet))
+        return false;
+    const bool ok = readHere(sheet, &here), okThere = readThere(sheet, &there), okA = readHere(path, &a), okB = readThere(path, &b);
+    if (!ok || !okThere || !okA || !okB)
+        return true; // (it is asked for, or the whole plan has an error)
+    const Way w = way(fileKey(sheet));
+    return series::holdsObject(w == Way::Host ? there : w == Way::Mine ? here : series::mergeFiles(there, here), b, a);
+}
+
 // Two snapshots of the same second with the same text are one file. They are still two snapshots when each side gave its
 // own title (0.115.0): one file has one title, so the title of one of the two was gone.
 bool Work::ownTitle(const QString &path)
@@ -765,6 +805,13 @@ void Work::oneFile(const QString &path)
         put(mine(key));
     } else if (info.kind == PathKind::Snapshot && path.endsWith(QLatin1String("/index.json"))) {
         snapshotTitles(path, c);
+    } else if (story::isPart(path) && fileOfBoth(path, c, &story::mergeFiles)) {
+        // (who appears where, the plot grid, the timeline: both notes of a cell, and what each side alone has)
+    } else if (series::isPart(path) && fileOfBoth(path, c, [](const QByteArray &there, const QByteArray &here, const QByteArray &) { return series::mergeFiles(there, here); })) {
+        // (0.116.0: every value in it knows where it comes from, so the two files become one; two versions of a value are a question of the
+        // series, beside the field)
+    } else if (info.kind == PathKind::Object && inSeries(path, info.id)) {
+        give(c, key, decided(key, in.host.versions.of(key))); // (the host's stands; what this one says is in the sheet of the series)
     } else if (info.kind == PathKind::Snapshot) { // two snapshots of the same second (0.115.0: also with the same text)
         const qsizetype slash = path.lastIndexOf(QLatin1Char('/')), dot = path.lastIndexOf(QLatin1Char('.'));
         const QString stem = path.mid(slash + 1, dot - slash - 1);

@@ -48,6 +48,11 @@ check("... README, the security and contribution pages, the forms and the guides
       {f: o for f, o in old.items() if o})
 said = {f: re.findall(r"\*{0,2}Quillbinder(?: for Android)? is (\w+) software", texts[f]) for f in ("README.md", "SECURITY.md")}
 check("... and README and SECURITY.md say the label of this version", all(s == ([label] if label else []) for s in said.values()), said)
+# 0.116.0: 0.114 and 0.115 handed out the text for the NAS with the server of 0.113, and README named 0.113 for sharing with a computer
+xy = ".".join((andr or "").split(".")[:2])
+asks = {f: re.findall(r"^\s*image:\s*ghcr\.io/shelin-boop/quillbinder-server:(\S+)", read(f), re.M) for f in ("nas-server/compose.yaml", "nas-server/compose-de.yaml")}
+check("the two texts for the Docker app of a NAS ask for the server with this version's first two numbers", all(v == [xy] for v in asks.values()), asks)
+check("... and README names them for sharing a project with a computer", "the same first two numbers (%s here)" % xy in texts["README.md"])
 check("the release's text says \"a beta version\", not \"an\"", "This is a $LABEL Android version" in read(".github/workflows/release-android.yml"))
 check("the build takes them as APP_VERSION and APP_VERSION_LABEL, before the shown version is made",
       'set(APP_VERSION "${APP_VERSION_ANDROID}")' in cm and 'set(APP_VERSION_LABEL "${APP_VERSION_LABEL_ANDROID}")' in cm
@@ -114,7 +119,7 @@ import json, subprocess, tempfile
 with tempfile.TemporaryDirectory() as tmp:
     dist = os.path.join(tmp, "dist")
     os.mkdir(dist)
-    name = "Quillbinder-%s%s-android-arm64.apk" % (andr, "-" + label if label else "")
+    name = "Quillbinder-%s-Android.apk" % andr
     with open(os.path.join(dist, name), "wb") as f:
         f.write(b"apk")
     old = lambda i: {"id": i, "name": i, "version": "1.0", "minApp": "", "runtime": "x", "security": [], "whatsNew": [],

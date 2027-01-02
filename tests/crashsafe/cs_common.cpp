@@ -431,6 +431,7 @@ namespace {
 QtMessageHandler g_previousHandler = nullptr;
 int g_fatal = 0, g_critical = 0, g_warnings = 0, g_failingWarnings = 0;
 QStringList g_failingLines;
+QMap<QString, int> g_warned;
 const char *const kFailingWarnings[] = {"ASSERT", "Recursive repaint", "QObject::connect: No such",
                                         "Cannot send events to objects owned by a different thread",
                                         "QBasicTimer can only be used with threads started with QThread"};
@@ -444,6 +445,8 @@ void counter(QtMsgType type, const QMessageLogContext &c, const QString &msg)
         g_failingLines << QStringLiteral("critical: ") + msg.left(300);
     } else if (type == QtWarningMsg) {
         ++g_warnings;
+        if (const QString line = msg.left(200); g_warned.contains(line) || g_warned.size() < 30)
+            ++g_warned[line];
         for (const char *w : kFailingWarnings)
             if (msg.contains(QLatin1String(w))) {
                 ++g_failingWarnings;
@@ -466,6 +469,8 @@ void installMessageCounter()
 void finishMessages()
 {
     note(QStringLiteral("Qt messages: %1 warning(s), %2 critical, %3 of the failing warnings").arg(g_warnings).arg(g_critical).arg(g_failingWarnings));
+    for (auto it = g_warned.cbegin(); it != g_warned.cend(); ++it)
+        note(QStringLiteral("  %1 x %2").arg(it.value()).arg(it.key()));
     fact(QStringLiteral("qtWarnings"), g_warnings);
     check(g_critical == 0 && g_failingWarnings == 0 && g_fatal == 0, QStringLiteral("G6: no qCritical, qFatal or failing warning"),
           g_failingLines.mid(0, 10).join(QLatin1Char('\n')));

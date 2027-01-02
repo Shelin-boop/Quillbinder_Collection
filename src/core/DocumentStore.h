@@ -203,6 +203,9 @@ signals:
     // document removed): editors showing it must let go of it.
     void aboutToDeleteDocument(QTextDocument *doc);
     void textEdited(const QString &id);
+    // 0.116.0 (the revision pass): a text was read into memory; a text was replaced as a whole by a command (Split, Merge, a template)
+    void textLoaded(const QString &id);
+    void contentSet(const QString &id);
     void countsUpdated(const QString &id);
     void zoomChanged(double zoom);
     void notesZoomChanged(double zoom);

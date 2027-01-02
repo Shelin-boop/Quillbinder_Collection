@@ -1,5 +1,7 @@
 #include "android/Mobile.h"
 #include "ui/MindMapOverview.h"
+#include "ui/RevisionList.h"
+#include "ui/RevisionPages.h"
 
 #include <QAbstractButton>
 #include <QAbstractItemView>
@@ -9,6 +11,8 @@
 #include <QApplication>
 #include <QComboBox>
 #include <QContextMenuEvent>
+#include <QDrag>
+#include <QDropEvent>
 #include <QElapsedTimer>
 #include <QFontMetrics>
 #include <QHeaderView>
@@ -37,6 +41,7 @@
 #include <deque>
 #include <memory>
 #include <vector>
+#include <private/qdnd_p.h>
 #include <private/qguiapplication_p.h>
 #include <private/qmenu_p.h>
 #include <qpa/qwindowsysteminterface.h>
@@ -447,6 +452,15 @@ bool holds(const QAbstractScrollArea *area, const QWidget *w)
     return vp && (vp == w || vp->isAncestorOf(w));
 }
 
+// (Android 0.116.0) What takes the touches themselves, also those of two fingers: the finished pages of the revision pass, a note written by hand
+bool takesTouches(const QWidget *w)
+{
+    for (const QWidget *x = w; x; x = x->isWindow() ? nullptr : x->parentWidget())
+        if (qobject_cast<const RevisionPages *>(x) || qobject_cast<const InkNote *>(x))
+            return true;
+    return false;
+}
+
 // In a text, a list or a tree a swipe never does what a mouse drag does there (select, take a line along): when
 // nothing scrolls the way the finger goes, it does nothing. A finger that rests first drags.
 bool inText(const QWidget *w)
@@ -649,6 +663,10 @@ protected:
             auto *me = static_cast<QMouseEvent *>(e);
             if (!o->isWidgetType() || isOwn(me))
                 return false;
+            if (me->buttons() && e->type() != QEvent::MouseMove && e->type() != QEvent::MouseButtonRelease)
+                m_dragBefore = dragNow(); // (a new press: the hand has left that drag, whatever has become of it)
+            if (e->type() == QEvent::MouseMove && isDragging())
+                return true;
             if (e->type() != QEvent::MouseMove && me->buttons() && !fromFinger(me))
                 m_pen = fromPen(me);
             if (e->type() == QEvent::MouseMove && qobject_cast<QMenu *>(QApplication::activePopupWidget())) {
@@ -665,8 +683,15 @@ protected:
                 m_mods = me->modifiers();
                 return inMenus(static_cast<QWidget *>(o), me, press) || penOnChoice(static_cast<QWidget *>(o), me, press);
             }
-            return fromFinger(me) && mouse(static_cast<QWidget *>(o), me);
+            if (fromFinger(me) && mouse(static_cast<QWidget *>(o), me))
+                return true;
+            return e->type() == QEvent::MouseButtonRelease && isDragging() && keptForLater(static_cast<QWidget *>(o), me);
         }
+        case QEvent::DragMove:
+        case QEvent::Drop:
+            if (o->isWindowType())
+                m_dragAt = static_cast<QWindow *>(o)->mapToGlobal(static_cast<QDropEvent *>(e)->position());
+            return false;
         case QEvent::Enter:
             if (o->inherits("QComboBoxPrivateScroller"))
                 m_onArrow.start();
@@ -759,6 +784,39 @@ private:
         double value = 0; // where the bar stands, with the part of a step
         double speed = 0; // steps of pixels per second while thrown
     };
+
+    // ---- something is dragged (0.116.0)
+    // Since Qt 6.12 Android itself leads a drag: a moment after it began, it takes the finger or the pen away from the window. What came until then
+    // went to the widgets: each move began a drag once more, and the release that Qt makes of a finger that was taken away was a tap for a text. Nothing was
+    // chosen there any more, so a word that was dragged within the text stayed where it was and came a second time where it was dropped. On a computer no
+    // widget hears any of it, and the release comes when the drag is over, where it ended. So here, too.
+    static QPointer<QDrag> dragNow()
+    {
+        const QDragManager *m = QDragManager::self();
+        return m ? m->object() : nullptr;
+    }
+    bool isDragging() const
+    {
+        const QPointer<QDrag> drag = dragNow();
+        return drag && drag != m_dragBefore;
+    }
+    bool keptForLater(QWidget *w, const QMouseEvent *me)
+    {
+        m_dragAt = me->globalPosition();
+        connect(dragNow(), &QObject::destroyed, this, [this, w = QPointer<QWidget>(w), was = std::shared_ptr<QMouseEvent>(me->clone())] {
+            if (!w)
+                return;
+            QPointF at = m_dragAt;
+            const bool text = qobject_cast<QTextEdit *>(w->parentWidget()) || qobject_cast<QPlainTextEdit *>(w->parentWidget());
+            if (text && !w->rect().contains(w->mapFromGlobal(at).toPoint()))
+                at = was->globalPosition(); // (it went elsewhere: the cursor stays where the words are)
+            QMouseEvent up(QEvent::MouseButtonRelease, w->mapFromGlobal(at), w->window()->mapFromGlobal(at), at, was->button(), was->buttons(), was->modifiers(),
+                           was->pointingDevice() ? was->pointingDevice() : QPointingDevice::primaryPointingDevice());
+            up.setTimestamp(was->timestamp());
+            give(w, &up);
+        }, Qt::QueuedConnection);
+        return true;
+    }
 
     // ---- a pen on a choice: the press waits until the pen goes up, then both go to it
     bool penOnChoice(QWidget *w, QMouseEvent *me, bool press)
@@ -1576,6 +1634,8 @@ private:
 
     void beginPinch(const QEventPoint &a, const QEventPoint &b)
     {
+        if (takesTouches(QApplication::widgetAt(((a.globalPosition() + b.globalPosition()) / 2).toPoint())))
+            return; // (the zoom came twice, from there and from here)
         stopHold();
         stopFling();
         handlesAway();
@@ -1621,6 +1681,8 @@ private:
     };
     PointerEvents m_pointer;
     Own m_own; // the event of this filter's own that is on its way
+    QPointer<QDrag> m_dragBefore; // a drag that was there at the last press
+    QPointF m_dragAt;             // where what is dragged was last
     bool m_choice = false;    // the finger is on a box with a list to choose from
     QPointer<QComboBox> m_penChoice;
     QElapsedTimer m_onArrow; // since the pointer came to the arrow of a long list
