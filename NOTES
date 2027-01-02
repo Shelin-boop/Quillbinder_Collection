@@ -1,1 +1,1 @@
-sha=7964b0fcf4e09b82920e6947648690f78ccfd202 status=running stage=build kind=system run=53282569316 branch=claude/project-thread-lqh4zf
+sha=7964b0fcf4e09b82920e6947648690f78ccfd202 status=running stage=cases kind=system build=ok run=53282569316 branch=claude/project-thread-lqh4zf
