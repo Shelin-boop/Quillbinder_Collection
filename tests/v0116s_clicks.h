@@ -23,9 +23,9 @@ static void tap(QWidget *w, const QPoint &at = QPoint())
 {
     reveal(w);
     const QPoint p = at.isNull() ? w->rect().center() : at;
-    QTest::touchEvent(w, finger()).press(0, p, w);
+    QTest::touchEvent(w->window(), finger()).press(0, p, w);
     QTest::qWait(30);
-    QTest::touchEvent(w, finger()).release(0, p, w);
+    QTest::touchEvent(w->window(), finger()).release(0, p, w);
     QTest::qWait(30);
 }
 // a menu that stands open: its line is clicked where it stands

@@ -92,22 +92,22 @@ void stroke(QWidget *w, const QList<QPointF> &pts, bool eraser = false, bool sid
 void fingerWay(QWidget *w, const QList<QPointF> &pts, int wait = 4)
 {
     PenInput::instance().reset();
-    QTest::touchEvent(w, screen()).press(1, pts.first().toPoint(), w);
+    QTest::touchEvent(w->window(), screen()).press(1, pts.first().toPoint(), w);
     for (const QPointF &p : pts) {
         QTest::qWait(wait);
-        QTest::touchEvent(w, screen()).move(1, p.toPoint(), w);
+        QTest::touchEvent(w->window(), screen()).move(1, p.toPoint(), w);
     }
-    QTest::touchEvent(w, screen()).release(1, pts.last().toPoint(), w);
+    QTest::touchEvent(w->window(), screen()).release(1, pts.last().toPoint(), w);
     settle(20);
 }
 void twoFingers(QWidget *w, QPointF a, QPointF b, QPointF a2, QPointF b2)
 {
     PenInput::instance().reset();
-    QTest::touchEvent(w, screen()).press(1, a.toPoint(), w);
-    QTest::touchEvent(w, screen()).move(1, a.toPoint(), w).press(2, b.toPoint(), w);
+    QTest::touchEvent(w->window(), screen()).press(1, a.toPoint(), w);
+    QTest::touchEvent(w->window(), screen()).move(1, a.toPoint(), w).press(2, b.toPoint(), w);
     for (int i = 1; i <= 8; ++i)
-        QTest::touchEvent(w, screen()).move(1, (a + (a2 - a) * i / 8).toPoint(), w).move(2, (b + (b2 - b) * i / 8).toPoint(), w);
-    QTest::touchEvent(w, screen()).release(1, a2.toPoint(), w).release(2, b2.toPoint(), w);
+        QTest::touchEvent(w->window(), screen()).move(1, (a + (a2 - a) * i / 8).toPoint(), w).move(2, (b + (b2 - b) * i / 8).toPoint(), w);
+    QTest::touchEvent(w->window(), screen()).release(1, a2.toPoint(), w).release(2, b2.toPoint(), w);
     settle(20);
 }
 QList<QPointF> way(QPointF a, QPointF b, int n = 10)
@@ -148,9 +148,9 @@ void tap(QWidget *w, Hand h, const QPointF &p)
     }
     case Hand::Finger:
         PenInput::instance().reset();
-        QTest::touchEvent(w, screen()).press(1, p.toPoint(), w);
+        QTest::touchEvent(w->window(), screen()).press(1, p.toPoint(), w);
         QTest::qWait(15);
-        QTest::touchEvent(w, screen()).release(1, p.toPoint(), w);
+        QTest::touchEvent(w->window(), screen()).release(1, p.toPoint(), w);
         break;
     }
     settle(30);
@@ -583,12 +583,12 @@ void windowChecks()
         const int had = marks->count();
         const QPointF right(on->width() - 60.0, on->height() / 2.0), left(60.0, on->height() / 2.0);
         const auto palm = [&] {
-            QTest::touchEvent(on, screen()).press(1, right.toPoint(), on);
+            QTest::touchEvent(on->window(), screen()).press(1, right.toPoint(), on);
             for (const QPointF &q : way(right, left)) {
                 QTest::qWait(4);
-                QTest::touchEvent(on, screen()).move(1, q.toPoint(), on);
+                QTest::touchEvent(on->window(), screen()).move(1, q.toPoint(), on);
             }
-            QTest::touchEvent(on, screen()).release(1, left.toPoint(), on);
+            QTest::touchEvent(on->window(), screen()).release(1, left.toPoint(), on);
             settle(20);
         };
         stroke(on, way({on->width() / 2.0, 6}, {on->width() / 2.0 + 4, 7})); // (at the edge of the sheet: no words there)

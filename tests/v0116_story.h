@@ -168,9 +168,9 @@ static QString outDir;
 }
 [[maybe_unused]] static void tap(QWidget *w, const QPoint &p)
 {
-    QTest::touchEvent(w, finger()).press(1, p, w);
+    QTest::touchEvent(w->window(), finger()).press(1, p, w);
     QTest::qWait(40);
-    QTest::touchEvent(w, finger()).release(1, p, w);
+    QTest::touchEvent(w->window(), finger()).release(1, p, w);
     QTest::qWait(40);
 }
 [[maybe_unused]] static QPointingDevice *pen()

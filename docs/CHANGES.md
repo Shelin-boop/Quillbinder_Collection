@@ -40,6 +40,8 @@ Manual in the program) describes every function.
   with Live Sync.
 - **The downloads have the same kind of name on every system.** Version, system, and, where a file is not the program itself, what it is: *Quillbinder-0.116.0-Linux.AppImage*, *Quillbinder-0.116.0-Windows.exe*, *Quillbinder-0.116.0-Android.apk*, *Quillbinder-0.116.0-Linux-Sync-Server.tar.gz*,
   *Quillbinder-0.116.0-Linux-NAS-Server.tar.gz*, and the translation server for Linux and for Windows. The word "beta" stands on the release page and in the program, no longer in the names. **Check for Updates** in earlier versions finds the new files.
+- **Two devices that save the same thing in the same moment both keep what they wrote.** When the device that hosts a shared project saved a sheet of a character, for example, just as another device's version of the same sheet came in, its own version could take the place of the other one
+  without a word. That was a matter of less than a second and very rare; it was so since 0.111. Now you are asked which one stands, as you are when the two devices were apart. The text of a document was safe: only one device writes in it at a time.
 - **Headers, footers, and the table of contents have the right size on every printer.** On a printer with 600 dots per inch they came out at half the size; the text itself and PDF files were right.
 - **The list of what is new names the program.** In the window of **Check for Updates** and in the text on GitHub, a placeholder in double brackets stood in place of the name.
 - **One click less closes the colors of the format bar.** A click on a color button right after the mouse had come to it opened the colors as usual, but it took two more clicks to close them.

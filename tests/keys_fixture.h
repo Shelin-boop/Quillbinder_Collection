@@ -306,10 +306,13 @@ static int keyDeviceMain()
             w->client->follower()->capture().flush();
             return {{QS("ok"), ok}, {QS("id"), id}, {QS("error"), err}};
         }
-        if (what == QLatin1String("close"))
+        if (what == QLatin1String("close") || what == QLatin1String("stop")) {
+            bool ok = true;
+            for (auto &w : wins)
+                ok = w.second->close(&err) && ok;
             wins.clear();
-        if (what == QLatin1String("stop")) {
-            wins.clear();
+            if (what == QLatin1String("close"))
+                return said(ok);
             s->stop();
         }
         if (what == QLatin1String("start"))

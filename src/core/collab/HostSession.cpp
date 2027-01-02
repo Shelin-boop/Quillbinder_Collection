@@ -1113,6 +1113,22 @@ QJsonObject HostSession::logEntry(qint64 seq) const
     return QJsonDocument::fromJson(raw).object();
 }
 
+bool HostSession::changedSince(qint64 seq, const QString &butDevice, QSet<QString> *keys) const
+{
+    if (m_seq - seq > 50) // (its own session is a moment behind, not more)
+        return false;
+    for (qint64 s = seq + 1; s <= m_seq; ++s) {
+        const QJsonObject e = logEntry(s);
+        if (e.isEmpty())
+            return false;
+        if (e.value(QStringLiteral("actor")).toString() == butDevice)
+            continue;
+        const QStringList l = e.value(QStringLiteral("versions")).toObject().keys();
+        keys->unite(QSet<QString>(l.begin(), l.end()));
+    }
+    return true;
+}
+
 void HostSession::rebuildFromLog()
 {
     m_ops.clear();
