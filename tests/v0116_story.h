@@ -91,6 +91,12 @@ static QString outDir;
         QTest::qWait(15);
     return f();
 }
+// The tables follow after 30 ms, or when the window has painted itself the first time; on a tablet that takes longer than the moment one waits on a PC
+[[maybe_unused]] static bool soon(int ms, const std::function<bool()> &f)
+{
+    QTest::qWait(ms);
+    return until(f, 5000);
+}
 [[maybe_unused]] static void shot(QWidget *w, const QString &name)
 {
     QTest::qWait(60);

@@ -11,6 +11,9 @@ static const char *kSuite = "v0116t";
 #include <QProcess>
 #include <QSignalSpy>
 #include "v0116_two.h"
+#ifdef Q_OS_ANDROID
+#include "android/Mobile.h"
+#endif
 
 static When on(int day, int month = 0, int year = 0, int minute = -1, const QString &part = QString())
 {
@@ -197,34 +200,29 @@ static void clashing(const QString &W)
         l.sort();
         return l.join(QLatin1Char(' '));
     };
-    // (2027-01-02: the table follows after 30 ms, or when the window has painted itself the first time; on a tablet that took longer than the 60 ms of before)
-    const auto soon = [](const std::function<bool()> &f) {
-        QTest::qWait(60);
-        return until(f, 5000);
-    };
     check(all().contains(QS("Mara Holt!")) && m->openClashes() >= 1 && todo->isVisible(), QS("Mara is at the harbor from 10 to 12, and at the inn at 11: shown"), all());
     setDate(board, b.scenes[1], on(1, 0, 0, 12 * 60));
-    check(soon([&] { return !all().contains(QS("Mara")) && !todo->isVisible(); }), QS("At 12 she can be there: nothing to check"), all());
+    check(soon(60, [&] { return !all().contains(QS("Mara")) && !todo->isVisible(); }), QS("At 12 she can be there: nothing to check"), all());
     setDate(board, b.scenes[0], on(1, 0, 0, -1, QS("evening")));
     setDate(board, b.scenes[1], on(1, 0, 0, -1, QS("evening")));
-    check(soon([&] { return all().isEmpty(); }), QS("Two scenes of the same evening, one told right after the other: one way through that evening"), all());
+    check(soon(60, [&] { return all().isEmpty(); }), QS("Two scenes of the same evening, one told right after the other: one way through that evening"), all());
     setDate(board, b.scenes[3], on(9));
     setDate(board, b.scenes[5], on(1, 0, 0, -1, QS("evening")));
-    check(soon([&] { return all().contains(QS("Mara Holt?")); }), QS("The book comes back to that evening, and she is at the lighthouse: may be right, is shown more softly"), all());
+    check(soon(60, [&] { return all().contains(QS("Mara Holt?")); }), QS("The book comes back to that evening, and she is at the lighthouse: may be right, is shown more softly"), all());
     setDate(board, b.scenes[3], When());
     setDate(board, b.scenes[5], When());
     setDate(board, b.scenes[1], on(2, 0, 0, -1, QS("evening")));
-    check(soon([&] { return all().isEmpty(); }), QS("On another evening: nothing"), all());
+    check(soon(60, [&] { return all().isEmpty(); }), QS("On another evening: nothing"), all());
     setDate(board, b.scenes[0], on(1));
     setDate(board, b.scenes[1], on(1));
-    check(soon([&] { return all().isEmpty(); }), QS("Two scenes on one day without a time: nothing is said about them"), all());
+    check(soon(60, [&] { return all().isEmpty(); }), QS("Two scenes on one day without a time: nothing is said about them"), all());
     // it is right
     setDate(board, b.scenes[0], on(1, 0, 0, 10 * 60), 2);
     setDate(board, b.scenes[1], on(1, 0, 0, 11 * 60));
-    soon([&] { return m->openClashes() > 0; });
+    soon(60, [&] { return m->openClashes() > 0; });
     const int open = m->openClashes();
     todo->click();
-    check(soon([&] { return g->scene() == b.scenes[1] || g->scene() == b.scenes[0]; }), QS("\"1 to check\" goes to the scene"), g->titleLabel()->text());
+    check(soon(60, [&] { return g->scene() == b.scenes[1] || g->scene() == b.scenes[0]; }), QS("\"1 to check\" goes to the scene"), g->titleLabel()->text());
     auto *words = g->findChild<QLabel *>(QS("timeClash0"));
     check(words && words->text().contains(QS("is also in \"")) && words->text().contains(QS("at the same time")), QS("... and says what it is"), words ? words->text() : QString());
     shot(s, QS("clash"));
@@ -232,7 +230,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("This Is Right"), QS("(the button)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    check(soon([&] { return m->openClashes() == open - 1 && all().contains(QS("(fine)")); }), QS("\"This Is Right\": not shown any more"), all());
+    check(soon(60, [&] { return m->openClashes() == open - 1 && all().contains(QS("(fine)")); }), QS("\"This Is Right\": not shown any more"), all());
     check(board->flush(), QS("(written)"));
     d.w->closeProject();
     d.w->openProject(b.index);
@@ -249,7 +247,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("Check Again"), QS("(the button to look at it again)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    check(soon([&] { return m->openClashes() == open; }), QS("\"Check Again\" takes that back"));
+    check(soon(60, [&] { return m->openClashes() == open; }), QS("\"Check Again\" takes that back"));
     d.w->closeProject();
     check(textsOf(b.folder) == before, QS("No text, no note of a document, and no binder entry changed"));
 }
@@ -273,10 +271,12 @@ static void window(const QString &W)
     auto *set = g->findChild<QPushButton *>(QS("timeSet"));
     check(g->scene() == b.scenes[0] && set->isVisible() && !g->fields()->isVisible(), QS("A click on one: \"Set a Date\""));
     QTest::mouseClick(set, Qt::LeftButton);
-    QTest::qWait(40);
-    check(board->time(b.scenes[0]).when == on(1) && m->order().size() == 1 && list->count() == 17 && g->fields()->isVisible(), QS("... begins with Day 1"));
+    check(soon(40, [&] { return board->time(b.scenes[0]).when == on(1) && m->order().size() == 1 && list->count() == 17 && g->fields()->isVisible(); }), QS("... begins with Day 1"));
     // the time
     QComboBox *time = g->fields()->timeField();
+#ifdef Q_OS_ANDROID // (what the program's filter does as such a field is shown; the filter itself: v0116a, part "ends")
+    mobile::addedEnd(time->lineEdit());
+#endif
     time->lineEdit()->setFocus();
     time->lineEdit()->selectAll();
     QTest::keyClicks(time->lineEdit(), QS("8:15"));
@@ -303,8 +303,7 @@ static void window(const QString &W)
     QTest::mouseClick(remove, Qt::LeftButton);
     check(!board->time(b.scenes[2]).when.set && list->count() == 16 && g->scene() == b.scenes[2], QS("\"Remove the Date\": back in the list"));
     s->findChild<QAction *>(QS("storyUndo"))->trigger();
-    QTest::qWait(40);
-    check(board->time(b.scenes[2]).when == on(2), QS("... and Undo"));
+    check(soon(40, [&] { return board->time(b.scenes[2]).when == on(2); }), QS("... and Undo"));
     // how long it lasts
     auto *lasts = g->findChild<QSpinBox *>(QS("timeLasts"));
     auto *unit = g->findChild<QComboBox *>(QS("timeUnit"));
@@ -442,8 +441,7 @@ static void dialog(const QString &W)
     check(g->model()->dayText(0).contains(QS("1923")), QS("... and the timeline shows the dates"), g->model()->dayText(0));
     // one step back is all of it
     s->findChild<QAction *>(QS("storyUndo"))->trigger();
-    QTest::qWait(40);
-    check(board->calendar().kind == Calendar::Days && board->time(b.scenes[0]).when == on(1, 0, 0, 8 * 60) && board->time(b.scenes[10]).when == on(-30), QS("One Undo takes the calendar and every date back"));
+    check(soon(40, [&] { return board->calendar().kind == Calendar::Days && board->time(b.scenes[0]).when == on(1, 0, 0, 8 * 60) && board->time(b.scenes[10]).when == on(-30); }), QS("One Undo takes the calendar and every date back"));
     // one of the story's own
     next(QS("storyCalendarDialog"), [&](QWidget *w) {
         auto *c = qobject_cast<CalendarDialog *>(w);
@@ -498,8 +496,7 @@ static void dialog(const QString &W)
         ok(w);
     });
     QTest::mouseClick(button, Qt::LeftButton);
-    QTest::qWait(60);
-    check(board->calendar().months.first().days == 44 && board->time(b.scenes[0]).when == before, QS("A month gets another length: the dates stay what they were"));
+    check(soon(60, [&] { return board->calendar().months.first().days == 44 && board->time(b.scenes[0]).when == before; }), QS("A month gets another length: the dates stay what they were"));
     next(QS("storyCalendarDialog"), [&](QWidget *w) { qobject_cast<QDialog *>(w)->reject(); });
     QTest::mouseClick(button, Qt::LeftButton);
     check(board->calendar().months.first().days == 44, QS("Cancel changes nothing"));
@@ -528,8 +525,7 @@ static void two(const QString &W)
     // the same scene at the same moment: one of the dates stands, the same one on both
     setDate(a, b.scenes[3], on(6));
     setDate(c, b.scenes[3], on(7));
-    QTest::qWait(1500);
-    check(until([&] { return a->time(b.scenes[3]).when == c->time(b.scenes[3]).when && a->time(b.scenes[3]).when.set; }, 15000), QS("The same scene at the same moment: one date stands, the same one on both"), QS("%1 %2").arg(a->time(b.scenes[3]).when.day).arg(c->time(b.scenes[3]).when.day));
+    check(soon(1500, [&] { return until([&] { return a->time(b.scenes[3]).when == c->time(b.scenes[3]).when && a->time(b.scenes[3]).when.set; }, 15000); }), QS("The same scene at the same moment: one date stands, the same one on both"), QS("%1 %2").arg(a->time(b.scenes[3]).when.day).arg(c->time(b.scenes[3]).when.day));
     // the calendar
     QHash<QString, When> dates;
     for (const QString &s : a->timedScenes())

@@ -259,10 +259,15 @@ static void clicks(const QString &W)
     QPlainTextEdit *state = form->seriesBox()->stateField();
     QTest::mouseClick(state->viewport(), Qt::LeftButton);
     QTest::keyClicks(state, QS("Lost her left arm."));
+    // (which field of the window has the keys; whether the window itself is the active one is Android's affair in this suite, which runs without the
+    // program's care for the windows)
+    const bool had = ow->focusWidget() == state;
     compare();
     const QString adds = b.w()->stateText(b.find(mara), world->book());
     check(adds == QS("Lost her left arm."), QS("What is typed in the state of this book shows in the other one"), adds);
-    check(state->hasFocus() && state->toPlainText() == QS("Lost her left arm."), QS("... and writing in it is not disturbed by the comparing"));
+    const QWidget *has = ow->focusWidget();
+    check(had && has == state && state->toPlainText() == QS("Lost her left arm."), QS("... and writing in it is not disturbed by the comparing"),
+          QS("before: %1; now: %2 %3, \"%4\"").arg(had).arg(has ? QLatin1String(has->metaObject()->className()) : QLatin1String("none"), has ? has->objectName() : QString(), state->toPlainText()));
 
     std::printf("== out of the series, and back\n");
     QStringList asked;

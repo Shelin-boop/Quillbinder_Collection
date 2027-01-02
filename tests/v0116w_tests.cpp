@@ -230,17 +230,14 @@ static void table(const QString &W)
     check(a->scene() == b.scenes[3], QS("... and back"));
     // narrow and upright
     s->resize(qMin(700, QFontMetrics(a->font()).height() * 44), 900); // (narrow is measured in lines of text: a system with smaller letters needs less)
-    QTest::qWait(60);
-    check(a->panelArea()->mapTo(a, QPoint(0, 0)).y() > a->table()->mapTo(a, QPoint(0, 0)).y() + 200 && a->panelArea()->width() > a->width() * 8 / 10, QS("In a narrow window the panel is below the table"));
+    check(soon(60, [&] { return a->panelArea()->mapTo(a, QPoint(0, 0)).y() > a->table()->mapTo(a, QPoint(0, 0)).y() + 200 && a->panelArea()->width() > a->width() * 8 / 10; }), QS("In a narrow window the panel is below the table"));
     shot(s, QS("upright"));
     s->resize(1100, 720);
-    QTest::qWait(60);
-    check(a->panelArea()->mapTo(a, QPoint(0, 0)).x() > a->table()->mapTo(a, QPoint(0, 0)).x() + 400, QS("... and beside it again in a wide one"));
+    check(soon(60, [&] { return a->panelArea()->mapTo(a, QPoint(0, 0)).x() > a->table()->mapTo(a, QPoint(0, 0)).x() + 400; }), QS("... and beside it again in a wide one"));
     // the window again
     a->table()->setFocus();
     s->close();
-    QTest::qWait(30);
-    check(!StoryWindow::existing(d.p()), QS("The window closes"));
+    check(soon(30, [&] { return !StoryWindow::existing(d.p()); }), QS("The window closes"));
     s = d.open(QS("storyAppears"));
     check(s && s->appears()->findChild<QComboBox *>(QS("appearsOrder"))->currentIndex() == 0
 #ifndef Q_OS_ANDROID // (a window fills the screen there)
@@ -272,21 +269,18 @@ static void corrected(const QString &W)
     click(a->table(), m->rowOf(b.scenes[5]), column("Lena Holt"));
     check(here->isChecked(), QS("(Lena is named in \"Salt\")"));
     clickRadio(mentioned);
-    QTest::qWait(60);
-    check(cell(5, "Lena Holt") == Presence::Mentioned && mentioned->isChecked(), QS("\"Is only mentioned\": a ring in the table"));
+    check(soon(60, [&] { return cell(5, "Lena Holt") == Presence::Mentioned && mentioned->isChecked(); }), QS("\"Is only mentioned\": a ring in the table"));
     const int lena = column("Lena Holt");
-    check(m->course(lena).first == m->rowOf(b.scenes[10]), QS("... and she appears for the first time where she really does"));
+    check(soon(0, [&] { return m->course(lena).first == m->rowOf(b.scenes[10]); }), QS("... and she appears for the first time where she really does"));
     // somebody else is meant
     click(a->table(), m->rowOf(b.scenes[11]), column("Mara Holt"));
     clickRadio(no);
-    QTest::qWait(60);
-    check(cell(11, "Mara Holt") == Presence::None && no->isChecked() && a->findChild<QLabel *>(QS("appearsFound"))->text().contains(QS("1")), QS("\"Is not in this scene\": gone from the table, the passages stay in view"));
+    check(soon(60, [&] { return cell(11, "Mara Holt") == Presence::None && no->isChecked() && a->findChild<QLabel *>(QS("appearsFound"))->text().contains(QS("1")); }), QS("\"Is not in this scene\": gone from the table, the passages stay in view"));
     // not named, but there
     click(a->table(), m->rowOf(b.scenes[6]), column("Edda"));
     check(no->isChecked(), QS("(Edda is not named in \"Letters\")"));
     clickRadio(here);
-    QTest::qWait(60);
-    check(cell(6, "Edda") == Presence::Here && m->course(column("Edda")).longest == 8, QS("\"Is in this scene\": a check mark, and the long absence is two parts"), QString::number(m->course(column("Edda")).longest));
+    check(soon(60, [&] { return cell(6, "Edda") == Presence::Here && m->course(column("Edda")).longest == 8; }), QS("\"Is in this scene\": a check mark, and the long absence is two parts"), QString::number(m->course(column("Edda")).longest));
     check(!filesIn(b.folder + QS("/tooldata/who-appears")).isEmpty() || until([&] { return QFileInfo::exists(sceneFile(b, 6)); }, 3000), QS("It is written down at once"));
     // by the button
     click(a->table(), m->rowOf(b.scenes[6]), column("Mara Holt"));
@@ -309,34 +303,28 @@ static void corrected(const QString &W)
             c->findChild<QDialogButtonBox *>()->button(QDialogButtonBox::Ok)->click();
     });
     also->addButton()->click();
-    QTest::qWait(60);
-    check(cell(6, "Lighthouse") == Presence::Here, QS("\"+\" adds a place that the text does not name"));
+    check(soon(60, [&] { return cell(6, "Lighthouse") == Presence::Here; }), QS("\"+\" adds a place that the text does not name"));
     // the menu of a cell
     const int row = m->rowOf(b.scenes[12]);
     a->table()->scrollTo(m->index(row, column("Jonas Beck")));
     nextMenu(QS("Is Only Mentioned"));
     emit a->table()->customContextMenuRequested(cellAt(a->table(), row, column("Jonas Beck")));
-    QTest::qWait(60);
-    check(cell(12, "Jonas Beck") == Presence::Mentioned, QS("The same from the menu of the right mouse button"));
+    check(soon(60, [&] { return cell(12, "Jonas Beck") == Presence::Mentioned; }), QS("The same from the menu of the right mouse button"));
     shot(s, QS("corrected"));
     // back and forth
     s->undoAction()->trigger();
-    QTest::qWait(60);
-    check(cell(12, "Jonas Beck") == Presence::Named, QS("Undo takes the last one back"));
+    check(soon(60, [&] { return cell(12, "Jonas Beck") == Presence::Named; }), QS("Undo takes the last one back"));
     for (int i = 0; i < 4; ++i)
         s->undoAction()->trigger();
-    QTest::qWait(60);
-    check(!s->undoAction()->isEnabled() && cell(5, "Lena Holt") == Presence::Named && cell(6, "Edda") == Presence::None && cell(11, "Mara Holt") == Presence::Named, QS("... and all of them, one by one"));
+    check(soon(60, [&] { return !s->undoAction()->isEnabled() && cell(5, "Lena Holt") == Presence::Named && cell(6, "Edda") == Presence::None && cell(11, "Mara Holt") == Presence::Named; }), QS("... and all of them, one by one"));
     check(until([&] { return filesIn(b.folder + QS("/tooldata/who-appears")).isEmpty(); }, 3000), QS("... and no file is left"));
     for (int i = 0; i < 5; ++i)
         s->redoAction()->trigger();
-    QTest::qWait(60);
-    check(!s->redoAction()->isEnabled() && cell(12, "Jonas Beck") == Presence::Mentioned && cell(5, "Lena Holt") == Presence::Mentioned, QS("Redo brings them back"));
+    check(soon(60, [&] { return !s->redoAction()->isEnabled() && cell(12, "Jonas Beck") == Presence::Mentioned && cell(5, "Lena Holt") == Presence::Mentioned; }), QS("Redo brings them back"));
     // back to what the text says: nothing is kept for it
     click(a->table(), m->rowOf(b.scenes[11]), column("Mara Holt"));
     clickRadio(here);
-    QTest::qWait(60);
-    check(cell(11, "Mara Holt") == Presence::Named && Board::of(d.p())->mark(b.scenes[11], b.object.value(QS("Mara Holt"))) == Mark::None, QS("Set back to what the text says, it is no correction any more"));
+    check(soon(60, [&] { return cell(11, "Mara Holt") == Presence::Named && Board::of(d.p())->mark(b.scenes[11], b.object.value(QS("Mara Holt"))) == Mark::None; }), QS("Set back to what the text says, it is no correction any more"));
     // closed in the same moment, and opened again
     click(a->table(), m->rowOf(b.scenes[14]), column("Jonas Beck"));
     clickRadio(mentioned);
@@ -365,14 +353,12 @@ static void pointers(const QString &W)
     check(a->scene() == b.scenes[1] && a->object() == m->columns().first(), QS("A finger chooses a cell"), a->titleLabel()->text());
     auto *mentioned = a->findChild<QRadioButton *>(QS("appearsMentioned"));
     tap(mentioned, QPoint(30, mentioned->height() / 2));
-    QTest::qWait(60);
-    check(m->cellAt(m->rowOf(b.scenes[1]), m->columns().first()).presence == Presence::Mentioned, QS("... and corrects it"));
+    check(soon(60, [&] { return m->cellAt(m->rowOf(b.scenes[1]), m->columns().first()).presence == Presence::Mentioned; }), QS("... and corrects it"));
     penTap(t->viewport(), cellAt(t, m->rowOf(b.scenes[2]), 1));
     check(a->scene() == b.scenes[2], QS("The pen chooses a cell"), a->titleLabel()->text());
     auto *no = a->findChild<QRadioButton *>(QS("appearsNot"));
     penTap(no, QPoint(8, no->height() / 2));
-    QTest::qWait(60);
-    check(m->cellAt(m->rowOf(b.scenes[2]), a->object()).presence == Presence::None, QS("... and corrects it"));
+    check(soon(60, [&] { return m->cellAt(m->rowOf(b.scenes[2]), a->object()).presence == Presence::None; }), QS("... and corrects it"));
     QHeaderView *top = t->horizontalHeader();
     tap(top->viewport(), QPoint(top->sectionViewportPosition(2) + 10, top->height() / 2));
     check(a->titleLabel()->text() == m->headerData(2, Qt::Horizontal, Qt::DisplayRole).toString(), QS("A finger on a name shows its scenes"), a->titleLabel()->text());
@@ -434,8 +420,7 @@ static void alive(const QString &W)
     s->hide();
     const int now = s->who()->scans();
     QTest::keyClicks(e, QS(" And Lena."));
-    QTest::qWait(2200);
-    check(s->who()->scans() == now, QS("A hidden window reads nothing"));
+    check(soon(2200, [&] { return s->who()->scans() == now; }), QS("A hidden window reads nothing"));
     s->show();
     check(until([&] { return count(6, "Lena Holt") == 1; }, 5000), QS("... and catches up when it is shown"));
 }
@@ -551,8 +536,7 @@ static void safe(const QString &W)
     }
     board->setMark(b.scenes[3], edda, Mark::Here); // (not written yet)
     taken(2);
-    QTest::qWait(80);
-    check(m->cellAt(m->rowOf(b.scenes[2]), edda).presence == Presence::Mentioned && board->mark(b.scenes[2], mara) == Mark::None, QS("A change of another device is in the table"));
+    check(soon(80, [&] { return m->cellAt(m->rowOf(b.scenes[2]), edda).presence == Presence::Mentioned && board->mark(b.scenes[2], mara) == Mark::None; }), QS("A change of another device is in the table"));
     check(board->mark(b.scenes[3], edda) == Mark::Here && board->flush() && QFileInfo::exists(sceneFile(b, 3)), QS("... and what was not written yet here is not lost by it"));
     // a damaged file is nobody's end
     {
@@ -707,8 +691,7 @@ static void kept(const QString &W)
         check(until([&] { return d.p() && d.p()->title() == QS("Back Again"); }) && d.board()->mark(b.scenes[7], edda) == Mark::Here && filesIn(d.p()->folderPath() + notes).size() == 4, QS("... and back in Quillbinder's format"));
         // a canceled Save As: what waited is written into the project after all
         next(QString(), [&](QWidget *w) {
-            QTest::qWait(700);
-            check(filesIn(d.p()->folderPath() + notes).size() == 4, QS("(while the question is open nothing is written)"));
+            check(soon(700, [&] { return filesIn(d.p()->folderPath() + notes).size() == 4; }), QS("(while the question is open nothing is written)"));
             w->close();
         });
         d.board()->setMark(b.scenes[8], edda, Mark::Here);
