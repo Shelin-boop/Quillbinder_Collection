@@ -29,7 +29,7 @@ class Distribution(unittest.TestCase):
                 page = Page(Path(folder) / "index.html")
                 self.assertEqual([x.get("lang") for x in page.elements("html")], [lang])
                 self.assertEqual(len(page.elements("h1")), 1)
-                self.assertEqual(len(page.elements("h3")), 26)
+                self.assertEqual(len(page.elements("h3")), 29)
                 self.assertEqual(sum(a.get("class") == "group" for a in page.elements("section")), 7)
                 self.assertFalse(page.elements("script"))
                 self.assertFalse(page.elements("iframe"))
