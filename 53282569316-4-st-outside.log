@@ -1,0 +1,104 @@
+A-W16 outside-1: ime on
+A-W16 outside-1: rotate 0
+A-W16 outside-2: rotate 0
+A-W16 outside-3: screen revision-pages-finger-wide
+A-W16 outside-4: screen revision-larger-finger-wide
+A-W16 outside-5: screen revision-mark-finger-wide
+A-W16 outside-6: input text fewer
+A-W16 outside-6: input keyevent 62
+A-W16 outside-6: input text ships
+A-W16 outside-6: input keyevent 62
+A-W16 outside-6: input text here
+A-W16 outside-7: screen revision-keyboard-finger-wide
+A-W16 outside-8: screen revision-by-hand-finger-wide
+A-W16 outside-9: input keyevent 4
+A-W16 outside-10: input keyevent 4
+A-W16 outside-11: screen revision-list-finger-wide
+A-W16 outside-12: screen revision-item-finger-wide
+A-W16 outside-13: rotate 1
+A-W16 outside-14: screen revision-pages-pen-upright
+A-W16 outside-15: screen revision-larger-pen-upright
+A-W16 outside-16: screen revision-mark-pen-upright
+A-W16 outside-17: input text fewer
+A-W16 outside-17: input keyevent 62
+A-W16 outside-17: input text ships
+A-W16 outside-17: input keyevent 62
+A-W16 outside-17: input text here
+A-W16 outside-18: screen revision-keyboard-pen-upright
+A-W16 outside-19: screen revision-by-hand-pen-upright
+A-W16 outside-20: screen revision-list-pen-upright
+A-W16 outside-21: screen revision-item-pen-upright
+A-W16 outside-22: rotate 0
+A-W16 outside-22: ime off
+A-T05 outside-1: ime off
+A-T05 outside-1: rotate 0
+A-T05 outside-2: screen window
+A-T05 outside-3: screen window
+A-T05 outside-4: screen window
+A-T05 outside-5: screen window
+A-T05 outside-6: screen window
+A-T05 outside-7: screen window
+A-T05 outside-8: screen window
+A-T05 outside-9: screen window
+A-T05 outside-10: screen window
+A-T05 outside-11: screen window
+A-T05 outside-12: screen window
+A-T05 outside-13: screen window
+A-T05 outside-14: screen window
+A-P10 outside-1: ime off
+A-P10 outside-1: rotate 0
+A-P10 outside-2: screen window
+A-P10 outside-3: screen window
+A-P10 outside-4: screen window
+A-P10 outside-5: screen window
+A-P10 outside-6: screen window
+A-P10 outside-7: screen window
+A-P10 outside-8: screen window
+A-P10 outside-9: screen window
+A-P10 outside-10: screen window
+A-P10 outside-11: screen window
+A-P10 outside-12: screen window
+A-P10 outside-13: screen window
+A-X15 outside-1: ime off
+A-X15 outside-1: rotate 0
+A-X15 outside-2: screen window
+A-X15 outside-3: screen window
+A-X15 outside-4: screen window
+A-X15 outside-5: screen window
+A-X15 outside-6: screen window
+A-X15 outside-7: screen window
+A-X15 outside-8: screen window
+A-X15 outside-9: screen window
+A-X15 outside-10: screen window
+A-X15 outside-11: screen window
+A-X15 outside-12: screen window
+A-X15 outside-13: screen window
+A-X15 outside-14: screen window
+A-X15 outside-15: screen window
+A-X15 outside-16: screen window
+A-X15 outside-17: screen window
+A-X15 outside-18: screen window
+A-X15 outside-19: screen window
+A-X15 outside-20: screen window
+A-T21 outside-1: ime off
+A-T21 outside-1: rotate 0
+A-T21 outside-2: screen window
+A-T21 outside-3: screen window
+A-T21 outside-4: screen window
+A-T21 outside-5: screen window
+A-T21 outside-6: screen window
+A-T21 outside-7: screen window
+A-T21 outside-8: screen window
+A-T21 outside-9: screen window
+A-T21 outside-10: screen window
+A-T21 outside-11: screen window
+A-T21 outside-12: screen window
+A-T21 outside-13: screen window
+A-T21 outside-14: screen window
+A-T21 outside-15: screen window
+A-T21 outside-16: screen window
+A-T21 outside-17: screen window
+A-T21 outside-18: screen window
+S-Y04 outside-1: stacks
+S-Y04 outside-2: stacks
+S-Y04 outside-3: stacks
