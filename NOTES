@@ -1,1 +1,1 @@
-sha=ef5f6d1d0bedec1d46c129ed0211cbfc48b507d4 status=running stage=cases kind=suites build=ok run=53294563804 branch=claude/project-thread-lqh4zf
+sha=ef5f6d1d0bedec1d46c129ed0211cbfc48b507d4 status=done kind=suites profile=full all=no apis=36 ended=1 cases=success failed=0 failedcases= tablets=1 run=53294563804 branch=claude/project-thread-lqh4zf
