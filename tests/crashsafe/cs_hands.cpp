@@ -47,6 +47,7 @@
 #include "ui/ObjectsUi.h"
 #include "ui/Outliner.h"
 #include "ui/PageDialogs.h"
+#include "ui/PenInput.h"
 #include "ui/PrintDialogs.h"
 #include "ui/ProjectCheckDialog.h"
 #include "ui/ProjectFontsDialog.h"
@@ -5066,6 +5067,8 @@ void caseAW16()
 
         step(who + QStringLiteral("two fingers make the page larger"));
         {
+            // (the hand that holds the pen does nothing for a second after it: a writer puts the pen away, then takes two fingers)
+            check(waitFor([&] { return !PenInput::instance().inUse(1000); }, 5000), who + QStringLiteral("(the pen is away)"));
             const double before = v->scale();
             const QPointF c(qBound(190.0, place().center().x(), wide - 190), qBound(60.0, place().center().y(), high - 60));
             r.hand.twoFingers(on, c - QPointF(80, 8), c + QPointF(80, 8), c - QPointF(150, 15), c + QPointF(150, 15), 420);
