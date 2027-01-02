@@ -1,0 +1,4 @@
+sha=4a7fc85c334890c29053caa95613f0f0d334f711 status=done kind=system profile=full all=no ended=1 failed=0 failedcases= run=51434215589 branch=claude/project-thread-0owwa6 cases=S-T01
+sha=babac1ad33f8c137b4f7c07ec55a7909a1119fa0 status=done kind=system profile=quick all=no ended=5 failed=0 failedcases= run=51970256906 branch=claude/project-thread-1gjr62 cases=S-F15,S-F11,S-F12,S-F13,S-F14
+sha=2b41bf6c09483e918d8ed718e64d3d0e238d70a2 status=done kind=system profile=full all=no ended=2 failed=0 failedcases= run=52885360909 branch=claude/project-thread-pujyje cases=S-A07,S-J04
+sha=7c81f2eaf62543ee48a4fa88391ef21d4f69b195 status=done kind=system profile=full all=no ended=1 failed=0 failedcases= run=53211819083 branch=claude/project-thread-f666qh cases=S-W01
