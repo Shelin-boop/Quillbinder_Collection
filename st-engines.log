@@ -1,0 +1,29 @@
+ai-engine (x86_64):
+  libggml-base.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libm.so libdl.so libc++_shared.so libc.so 
+  libggml-cpu-alderlake.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-cannonlake.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-cascadelake.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-cooperlake.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-haswell.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-icelake.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-ivybridge.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-piledriver.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-sandybridge.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-sapphirerapids.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-skylakex.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-sse42.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-x64.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-cpu-zen4.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml-vulkan.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libvulkan.so libm.so libc++_shared.so libdl.so libc.so 
+  libggml.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libllama.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libqbai.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libwhisper.so libqwentts.so libllama.so libsonic.so libggml.so libggml-base.so libdl.so libm.so libc++_shared.so libc.so 
+  libqwentts.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+  libsonic.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libm.so libdl.so libc.so 
+  libwhisper.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libggml.so libggml-base.so libm.so libc++_shared.so libdl.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/engines/ai-engine-android-x86_64.qbpkg  (16.68 MB)
+handwriting-engine (x86_64): left out (no ONNX Runtime for Android)
+voice-engine (x86_64):
+  libqbvoice.so: Advanced Micro Devices X86-64, LOAD 0x4000 , needs libdl.so libm.so libc.so 
+/home/runner/work/Quillbinder_Collection/Quillbinder_Collection/results/addons-dist/engines/voice-engine-android-x86_64.qbpkg  (3.11 MB)
+engine packages: ai-engine-android-x86_64.qbpkg voice-engine-android-x86_64.qbpkg
