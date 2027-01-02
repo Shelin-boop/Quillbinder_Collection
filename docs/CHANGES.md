@@ -5,11 +5,12 @@ Manual in the program) describes every function.
 
 ## 0.116.1 beta
 
-This version has one repair, for everybody who works on a project with several devices. Devices and servers with 0.116.0 work with it. Put it on every device and on the server: the device that hosts the project brings the changes of all of them together.
+This version has a repair for everybody who works on a project with several devices, and a small one. Devices and servers with 0.116.0 work with it. Put it on every device and on the server: the device that hosts the project brings the changes of all of them together.
 
 - **Two changes of the same scene at the same moment both stay.** When two devices changed the plot notes, the date, or the "Who Appears Where" marks of the same scene within the same moment (less than a second, or longer while a device was busy), the change of one device could push out the other one without a question. The text of your documents was not affected: only one device at a time writes in a document.
 - **The same for character, place, and thing sheets.** When two devices saved the same sheet at the same moment, the sheet of the device that hosts the project could replace the other one. Now you are asked, with both versions. This was there since 0.111.0.
 - **A mark that two devices changed at the same time comes to rest.** Before, the program could send such a change again and again, twice a second, until somebody changed the scene once more.
+- **The window of a series shows the title at once.** Right after you started or joined a series, the field "Series:" was empty until you opened the window again. The title itself was always kept.
 
 ## 0.116.0 beta
 
