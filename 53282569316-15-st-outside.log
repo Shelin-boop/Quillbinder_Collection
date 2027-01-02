@@ -1,0 +1,262 @@
+A-S01 outside-1: input keyevent 223
+A-S01 outside-1: sleep 15
+A-S01 outside-1: wake
+A-W11 outside-1: ime on
+A-W11 outside-1: rotate 0
+A-W11 outside-2: rotate 0
+A-W11 outside-3: screen options-finger-wide
+A-W11 outside-4: screen sheet-screen-finger-wide
+Starting: Intent { cmp=io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+A-W11 outside-5: recents recents-sheet-finger-wide
+A-W11 outside-6: input touchscreen swipe 926 1182 926 1182 70
+A-W11 outside-6: input touchscreen swipe 1720 1182 1720 1182 70
+A-W11 outside-6: input touchscreen swipe 1486 1515 1486 1515 70
+A-W11 outside-6: input touchscreen swipe 1486 1515 1486 1515 70
+A-W11 outside-6: input touchscreen swipe 1986 1182 1986 1182 70
+A-W11 outside-6: input touchscreen swipe 1750 1515 1750 1515 70
+A-W11 outside-6: input touchscreen swipe 1324 1349 1324 1349 70
+A-W11 outside-7: input text vexingly
+A-W11 outside-8: screen typed-screen-finger-wide
+A-W11 outside-9: input keyevent 66
+A-W11 outside-10: screen options-after-finger-wide
+Starting: Intent { cmp=io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+A-W11 outside-11: recents recents-options-finger-wide
+A-W11 outside-12: input text hosre
+A-W11 outside-13: input keyevent 62
+A-W11 outside-14: input touchscreen swipe 926 1182 926 1182 70
+A-W11 outside-14: input touchscreen swipe 1720 1182 1720 1182 70
+A-W11 outside-14: input touchscreen swipe 1486 1515 1486 1515 70
+A-W11 outside-14: input touchscreen swipe 1456 1182 1456 1182 70
+A-W11 outside-14: input touchscreen swipe 1472 1676 1472 1676 70
+A-W11 outside-14: input touchscreen swipe 926 1182 926 1182 70
+A-W11 outside-14: input touchscreen swipe 1720 1182 1720 1182 70
+A-W11 outside-14: input touchscreen swipe 1486 1515 1486 1515 70
+A-W11 outside-14: input touchscreen swipe 1486 1515 1486 1515 70
+A-W11 outside-14: input touchscreen swipe 1986 1182 1986 1182 70
+A-W11 outside-14: input touchscreen swipe 1750 1515 1750 1515 70
+A-W11 outside-14: input touchscreen swipe 1324 1349 1324 1349 70
+A-W11 outside-15: input keyevent 62
+A-W11 outside-15: input text stegosaur
+A-W11 outside-15: input keyevent 62
+A-W11 outside-15: input text vexingly
+A-W11 outside-15: input keyevent 62
+A-W11 outside-15: input text gem
+A-W11 outside-15: input keyevent 62
+A-W11 outside-15: input text obnoxious
+A-W11 outside-16: screen words-screen-finger-wide
+A-W11 outside-17: screen words-right-finger-wide
+A-W11 outside-18: screen devices-finger-wide
+A-W11 outside-19: screen remove-finger-wide
+A-W11 outside-20: screen change-over-finger-wide
+A-W11 outside-21: screen sheet-old-screen-finger-wide
+A-W11 outside-22: input touchscreen swipe 2118 1349 2118 1349 70
+A-W11 outside-22: input touchscreen swipe 2250 1182 2250 1182 70
+A-W11 outside-22: input touchscreen swipe 264 1349 264 1349 70
+A-W11 outside-22: input touchscreen swipe 2384 1349 2384 1349 70
+A-W11 outside-22: input touchscreen swipe 264 1349 264 1349 70
+A-W11 outside-23: input text gossip
+A-W11 outside-24: screen typed-screen-finger-wide
+A-W11 outside-25: input keyevent 66
+A-W11 outside-26: screen change-over-done-finger-wide
+A-W11 outside-27: screen options-five-finger-wide
+A-W11 outside-28: screen off-the-list-finger-wide
+A-W11 outside-29: screen restore-finger-wide
+A-W11 outside-30: screen restore-files-finger-wide
+A-W11 outside-31: screen restore-done-finger-wide
+A-W11 outside-32: screen guide-finger-wide
+A-W11 outside-33: screen decrypt-finger-wide
+A-W11 outside-34: screen decrypt-files-finger-wide
+A-W11 outside-35: screen decrypt-place-finger-wide
+A-W11 outside-36: screen decrypt-chosen-finger-wide
+A-W11 outside-37: input touchscreen swipe 2118 1349 2118 1349 70
+A-W11 outside-37: input touchscreen swipe 2250 1182 2250 1182 70
+A-W11 outside-37: input touchscreen swipe 264 1349 264 1349 70
+A-W11 outside-37: input touchscreen swipe 2384 1349 2384 1349 70
+A-W11 outside-37: input touchscreen swipe 264 1349 264 1349 70
+A-W11 outside-38: input keyevent 62
+A-W11 outside-38: input text probable
+A-W11 outside-38: input keyevent 62
+A-W11 outside-38: input text dollop
+A-W11 outside-38: input keyevent 62
+A-W11 outside-38: input text gossip
+A-W11 outside-38: input keyevent 62
+A-W11 outside-38: input text serving
+A-W11 outside-38: input keyevent 62
+A-W11 outside-38: input text undusted
+A-W11 outside-39: screen decrypt-words-screen-finger-wide
+A-W11 outside-40: screen decrypt-done-finger-wide
+A-W11 outside-41: screen decrypt-opened-finger-wide
+A-W11 outside-42: rotate 1
+A-W11 outside-43: screen options-pen-upright
+A-W11 outside-44: screen sheet-screen-pen-upright
+Starting: Intent { cmp=io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+A-W11 outside-45: recents recents-sheet-pen-upright
+A-W11 outside-46: input text backspace
+A-W11 outside-47: input text upload
+A-W11 outside-48: screen typed-de-screen-pen-upright
+A-W11 outside-49: screen options-after-pen-upright
+Starting: Intent { cmp=io.github.shelin_boop.quillbinder.systemtest/io.github.shelin_boop.quillbinder.PenActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+A-W11 outside-50: recents recents-options-pen-upright
+A-W11 outside-51: input text hosre
+A-W11 outside-52: input keyevent 62
+A-W11 outside-53: input text clause
+A-W11 outside-53: input keyevent 62
+A-W11 outside-53: input text backspace
+A-W11 outside-53: input keyevent 62
+A-W11 outside-53: input text upload
+A-W11 outside-53: input keyevent 62
+A-W11 outside-53: input text jumbo
+A-W11 outside-53: input keyevent 62
+A-W11 outside-53: input text curled
+A-W11 outside-53: input keyevent 62
+A-W11 outside-53: input text parsnip
+A-W11 outside-54: screen words-screen-pen-upright
+A-W11 outside-55: screen words-right-pen-upright
+A-W11 outside-56: screen devices-pen-upright
+A-W11 outside-57: screen remove-pen-upright
+A-W11 outside-58: screen change-over-pen-upright
+A-W11 outside-59: screen sheet-old-screen-pen-upright
+A-W11 outside-60: input text displease
+A-W11 outside-61: input text ellipse
+A-W11 outside-62: screen typed-de-screen-pen-upright
+A-W11 outside-63: screen change-over-done-pen-upright
+A-W11 outside-64: screen options-five-pen-upright
+A-W11 outside-65: screen off-the-list-pen-upright
+A-W11 outside-66: screen restore-pen-upright
+A-W11 outside-67: screen restore-files-pen-upright
+A-W11 outside-68: screen restore-done-pen-upright
+A-W11 outside-69: screen guide-pen-upright
+A-W11 outside-70: screen decrypt-pen-upright
+A-W11 outside-71: screen decrypt-files-pen-upright
+A-W11 outside-72: screen decrypt-place-pen-upright
+A-W11 outside-73: screen decrypt-chosen-pen-upright
+A-W11 outside-74: input text displease
+A-W11 outside-74: input keyevent 62
+A-W11 outside-74: input text tattle
+A-W11 outside-74: input keyevent 62
+A-W11 outside-74: input text congenial
+A-W11 outside-74: input keyevent 62
+A-W11 outside-74: input text landline
+A-W11 outside-74: input keyevent 62
+A-W11 outside-74: input text body
+A-W11 outside-74: input keyevent 62
+A-W11 outside-74: input text ellipse
+A-W11 outside-75: screen decrypt-words-screen-pen-upright
+A-W11 outside-76: screen decrypt-done-pen-upright
+A-W11 outside-77: screen decrypt-opened-pen-upright
+A-W11 outside-78: rotate 0
+A-W11 outside-78: ime off
+A-P03 outside-1: ime off
+A-P03 outside-1: rotate 0
+A-P03 outside-2: screen window
+A-P03 outside-3: screen window
+A-P03 outside-4: screen window
+A-P03 outside-5: screen window
+A-P03 outside-6: screen window
+A-P03 outside-7: screen window
+A-P03 outside-8: screen window
+A-P03 outside-9: screen window
+A-P03 outside-10: screen window
+A-P03 outside-11: screen window
+A-P03 outside-12: screen window
+A-P03 outside-13: screen window
+A-P03 outside-14: screen window
+A-P03 outside-15: screen window
+A-P03 outside-16: screen window
+A-P03 outside-17: screen window
+A-X08 outside-1: ime off
+A-X08 outside-1: rotate 0
+A-X08 outside-2: screen window
+A-X08 outside-3: screen window
+A-X08 outside-4: screen window
+A-X08 outside-5: screen window
+A-X08 outside-6: screen window
+A-X08 outside-7: screen window
+A-X08 outside-8: screen window
+A-X08 outside-9: screen window
+A-X08 outside-10: screen window
+A-X08 outside-11: screen window
+A-X08 outside-12: screen window
+A-X08 outside-13: screen window
+A-X08 outside-14: screen window
+A-X08 outside-15: screen window
+A-X08 outside-16: screen window
+A-X08 outside-17: screen window
+A-X08 outside-18: screen window
+A-X08 outside-19: screen window
+A-T14 outside-1: ime off
+A-T14 outside-1: rotate 0
+A-T14 outside-2: screen window
+A-T14 outside-3: screen window
+A-T14 outside-4: screen window
+A-T14 outside-5: screen window
+A-T14 outside-6: screen window
+A-T14 outside-7: screen window
+A-T14 outside-8: screen window
+A-T14 outside-9: screen window
+A-T14 outside-10: screen window
+A-T14 outside-11: screen window
+A-T14 outside-12: screen window
+A-P19 outside-1: ime off
+A-P19 outside-1: rotate 0
+A-P19 outside-2: screen window
+A-P19 outside-3: screen window
+A-P19 outside-4: screen window
+A-P19 outside-5: screen window
+A-P19 outside-6: screen window
+A-P19 outside-7: screen window
+A-P19 outside-8: screen window
+A-P19 outside-9: screen window
+A-P19 outside-10: screen window
+A-P19 outside-11: screen window
+A-P19 outside-12: screen window
+A-P19 outside-13: screen window
+A-P19 outside-14: screen window
+A-P19 outside-15: screen window
+A-P19 outside-16: screen window
+A-P19 outside-17: screen window
+A-P19 outside-18: screen window
+A-P19 outside-19: screen window
+A-P19 outside-20: screen window
+A-X24 outside-1: ime off
+A-X24 outside-1: rotate 0
+A-X24 outside-2: screen window
+A-X24 outside-3: screen window
+A-X24 outside-4: screen window
+A-X24 outside-5: screen window
+A-X24 outside-6: screen window
+A-X24 outside-7: screen window
+A-X24 outside-8: screen window
+A-X24 outside-9: screen window
+A-X24 outside-10: screen window
+A-X24 outside-11: screen window
+A-X24 outside-12: screen window
+A-X24 outside-13: screen window
+A-X24 outside-14: screen window
+A-X24 outside-15: screen window
+A-X24 outside-16: screen window
+A-X24 outside-17: screen window
+A-X24 outside-18: screen window
+A-X24 outside-19: screen window
+A-X24 outside-20: screen window
+A-X24 outside-21: screen window
+A-X24 outside-22: screen window
+A-X24 outside-23: screen window
+A-L02 outside-1: input keyevent 223
+A-L02 outside-1: sleep 5
+A-L02 outside-2: wake
+A-L02 outside-3: screen question
+A-L02 outside-4: input keyevent 223
+A-L02 outside-4: sleep 12
+A-L02 outside-4: wake
+A-L02 outside-5: screen again
+21: tun9: <NO-CARRIER,POINTOPOINT,MULTICAST,NOARP,UP> mtu 1500 qdisc pfifo_fast state DOWN group default qlen 500
+    link/none 
+    inet 10.77.0.2/24 scope global tun9
+       valid_lft forever preferred_lft forever
+A-L02 outside-6: vpn on
+A-L02 outside-7: vpn off
