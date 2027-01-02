@@ -195,32 +195,32 @@ static void clashing(const QString &W)
     };
     check(all().contains(QS("Mara Holt!")) && m->openClashes() >= 1 && todo->isVisible(), QS("Mara is at the harbor from 10 to 12, and at the inn at 11: shown"), all());
     setDate(board, b.scenes[1], on(1, 0, 0, 12 * 60));
-    QTest::qWait(60);
+    letPass(60);
     check(!all().contains(QS("Mara")) && !todo->isVisible(), QS("At 12 she can be there: nothing to check"), all());
     setDate(board, b.scenes[0], on(1, 0, 0, -1, QS("evening")));
     setDate(board, b.scenes[1], on(1, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
+    letPass(60);
     check(all().isEmpty(), QS("Two scenes of the same evening, one told right after the other: one way through that evening"), all());
     setDate(board, b.scenes[3], on(9));
     setDate(board, b.scenes[5], on(1, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
+    letPass(60);
     check(all().contains(QS("Mara Holt?")), QS("The book comes back to that evening, and she is at the lighthouse: may be right, is shown more softly"), all());
     setDate(board, b.scenes[3], When());
     setDate(board, b.scenes[5], When());
     setDate(board, b.scenes[1], on(2, 0, 0, -1, QS("evening")));
-    QTest::qWait(60);
+    letPass(60);
     check(all().isEmpty(), QS("On another evening: nothing"), all());
     setDate(board, b.scenes[0], on(1));
     setDate(board, b.scenes[1], on(1));
-    QTest::qWait(60);
+    letPass(60);
     check(all().isEmpty(), QS("Two scenes on one day without a time: nothing is said about them"), all());
     // it is right
     setDate(board, b.scenes[0], on(1, 0, 0, 10 * 60), 2);
     setDate(board, b.scenes[1], on(1, 0, 0, 11 * 60));
-    QTest::qWait(60);
+    letPass(60);
     const int open = m->openClashes();
     todo->click();
-    QTest::qWait(60);
+    letPass(60);
     check(g->scene() == b.scenes[1] || g->scene() == b.scenes[0], QS("\"1 to check\" goes to the scene"), g->titleLabel()->text());
     auto *words = g->findChild<QLabel *>(QS("timeClash0"));
     check(words && words->text().contains(QS("is also in \"")) && words->text().contains(QS("at the same time")), QS("... and says what it is"), words ? words->text() : QString());
@@ -229,7 +229,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("This Is Right"), QS("(the button)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    QTest::qWait(60);
+    letPass(60);
     check(m->openClashes() == open - 1 && all().contains(QS("(fine)")), QS("\"This Is Right\": not shown any more"), all());
     check(board->flush(), QS("(written)"));
     d.w->closeProject();
@@ -247,7 +247,7 @@ static void clashing(const QString &W)
     check(right && right->text() == QS("Check Again"), QS("(the button to look at it again)"));
     if (right)
         QTest::mouseClick(right, Qt::LeftButton);
-    QTest::qWait(60);
+    letPass(60);
     check(m->openClashes() == open, QS("\"Check Again\" takes that back"));
     d.w->closeProject();
     check(textsOf(b.folder) == before, QS("No text, no note of a document, and no binder entry changed"));
@@ -272,7 +272,7 @@ static void window(const QString &W)
     auto *set = g->findChild<QPushButton *>(QS("timeSet"));
     check(g->scene() == b.scenes[0] && set->isVisible() && !g->fields()->isVisible(), QS("A click on one: \"Set a Date\""));
     QTest::mouseClick(set, Qt::LeftButton);
-    QTest::qWait(40);
+    letPass(40);
     check(board->time(b.scenes[0]).when == on(1) && m->order().size() == 1 && list->count() == 17 && g->fields()->isVisible(), QS("... begins with Day 1"));
     // the time
     QComboBox *time = g->fields()->timeField();
@@ -302,7 +302,7 @@ static void window(const QString &W)
     QTest::mouseClick(remove, Qt::LeftButton);
     check(!board->time(b.scenes[2]).when.set && list->count() == 16 && g->scene() == b.scenes[2], QS("\"Remove the Date\": back in the list"));
     s->findChild<QAction *>(QS("storyUndo"))->trigger();
-    QTest::qWait(40);
+    letPass(40);
     check(board->time(b.scenes[2]).when == on(2), QS("... and Undo"));
     // how long it lasts
     auto *lasts = g->findChild<QSpinBox *>(QS("timeLasts"));
@@ -358,7 +358,7 @@ static void window(const QString &W)
     // pauses and looks back
     setDate(board, b.scenes[10], on(-3650, 0, 0, -1, QS("night")));
     setDate(board, b.scenes[11], on(20));
-    QTest::qWait(60);
+    letPass(60);
     int pauses = 0;
     QString said;
     for (const TimeModel::Column &c : m->columns())
@@ -378,7 +378,7 @@ static void window(const QString &W)
     for (int r : {1, 2}) {
         rows->setCurrentIndex(r);
         emit rows->activated(r);
-        QTest::qWait(40);
+        letPass(40);
         const QString last = m->headerData(m->rowCount() - 1, Qt::Vertical, Qt::DisplayRole).toString();
         check(r == 1 ? last == QS("Old Mill") || last == QS("Edda's Inn") || last == QS("Lighthouse") || last == QS("Harbor") : last == QS("The stolen map"), r == 1 ? QS("The rows can be the places") : QS("... or the plot lines"), last);
     }
@@ -422,13 +422,13 @@ static void dialog(const QString &W)
         ok(w);
     });
     QTest::mouseClick(button, Qt::LeftButton);
-    QTest::qWait(60);
+    letPass(60);
     check(board->calendar().kind == Calendar::Real && board->time(b.scenes[10]).when == on(20, 2, 1923) && board->time(b.scenes[0]).when == on(23, 3, 1923, 8 * 60) && board->time(b.scenes[3]).when == on(24, 3, 1923) && board->time(b.scenes[11]).when.part == QS("noon"),
           QS("The other scenes keep their distance, and their times"), board->calendar().dateText(board->time(b.scenes[0]).when));
     check(g->model()->dayText(0).contains(QS("1923")), QS("... and the timeline shows the dates"), g->model()->dayText(0));
     // one step back is all of it
     s->findChild<QAction *>(QS("storyUndo"))->trigger();
-    QTest::qWait(40);
+    letPass(40);
     check(board->calendar().kind == Calendar::Days && board->time(b.scenes[0]).when == on(1, 0, 0, 8 * 60) && board->time(b.scenes[10]).when == on(-30), QS("One Undo takes the calendar and every date back"));
     // one of the story's own
     next(QS("storyCalendarDialog"), [&](QWidget *w) {
@@ -470,7 +470,7 @@ static void dialog(const QString &W)
         ok(w);
     });
     QTest::mouseClick(button, Qt::LeftButton);
-    QTest::qWait(60);
+    letPass(60);
     const Calendar mine = board->calendar();
     check(mine == own() && board->time(b.scenes[10]).when == on(28, 3, 412) && mine.toDay(board->time(b.scenes[0]).when) - mine.toDay(board->time(b.scenes[10]).when) == 31, QS("The story's own calendar, with every distance kept"), mine.dateText(board->time(b.scenes[0]).when, true));
     shot(s, QS("own-calendar"));
@@ -484,7 +484,7 @@ static void dialog(const QString &W)
         ok(w);
     });
     QTest::mouseClick(button, Qt::LeftButton);
-    QTest::qWait(60);
+    letPass(60);
     check(board->calendar().months.first().days == 44 && board->time(b.scenes[0]).when == before, QS("A month gets another length: the dates stay what they were"));
     next(QS("storyCalendarDialog"), [&](QWidget *w) { qobject_cast<QDialog *>(w)->reject(); });
     QTest::mouseClick(button, Qt::LeftButton);
@@ -540,7 +540,7 @@ static void tablet(const QString &W)
     setDate(board, b.scenes[11], on(9));
     StoryWindow *s = d.open(QS("storyTime"));
     s->resize(784, 1180);
-    QTest::qWait(80);
+    letPass(80);
     s->time()->showScene(b.scenes[5]);
     shot(s, QS("tablet-de"));
     check(s->minimumSizeHint().width() <= 750, QS("The window fits a tablet held upright"), QString::number(s->minimumSizeHint().width()));
@@ -552,7 +552,7 @@ static void tablet(const QString &W)
     next(QS("storyCalendarDialog"), [&](QWidget *w) {
         auto *c = qobject_cast<CalendarDialog *>(w);
         clickRadio(c->kindButton(Calendar::Own));
-        QTest::qWait(40);
+        letPass(40);
         c->grab().save(outDir + QS("/v0116t-calendar-de.png"));
         check(c->minimumSizeHint().width() <= 750, QS("The dialog of the calendar fits, too"), QString::number(c->minimumSizeHint().width()));
         c->reject();

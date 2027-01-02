@@ -90,9 +90,18 @@ static QString outDir;
         QTest::qWait(15);
     return f();
 }
+// Waits `ms`, and then as long as it takes until what was due in that time was done: on a busy machine one repaint can
+// take longer than the whole wait, and qWait() ends then without having looked at the timers (the windows follow a change
+// after 30 ms).
+[[maybe_unused]] static void letPass(int ms)
+{
+    QTest::qWait(ms);
+    for (int i = 0; i < 5; ++i)
+        QTest::qWait(12);
+}
 [[maybe_unused]] static void shot(QWidget *w, const QString &name)
 {
-    QTest::qWait(60);
+    letPass(60);
     w->grab().save(outDir + QLatin1Char('/') + QLatin1String(kSuite) + QLatin1Char('-') + name + QS(".png"));
 }
 // does `f` with the next modal window of this name, once it is there
@@ -159,9 +168,9 @@ static QString outDir;
 }
 [[maybe_unused]] static void tap(QWidget *w, const QPoint &p)
 {
-    QTest::touchEvent(w, finger()).press(1, p, w);
+    QTest::touchEvent(w->window(), finger()).press(1, p, w);
     QTest::qWait(40);
-    QTest::touchEvent(w, finger()).release(1, p, w);
+    QTest::touchEvent(w->window(), finger()).release(1, p, w);
     QTest::qWait(40);
 }
 [[maybe_unused]] static QPointingDevice *pen()

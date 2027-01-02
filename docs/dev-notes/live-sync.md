@@ -5,6 +5,16 @@ Live Sync keeps one project the same on several devices of one network while the
 why; the details of each part are in the header of its files and in `live-sync-authority.md` (who hosts). The suites are `ls1` to `ls10`
 (`test-suites.md`).
 
+## 0.116.1: two changes of the same thing in the same moment (2027-01-02)
+- **Found** by Windows' complete run (`v0116w`, two corrections in the same scene at the same moment), about one loss in 300 tries with a busy window; the code was the same on all systems. Windows and Android have the repair in their 0.116.0. Texts were never in danger: a lock stands before them. It is about files without a lock: the
+  story tables, the sheets, settings of the project.
+- **The board and the word of its own change** (`story::Board::readAgain`, own): that word can come when the folder has the next commit already (the host is one commit ahead; a follower places the files of a whole group before it tells the windows). The board took the file as its own last state, so what the other device had added looked like something
+  removed here. `m_sent` keeps what this window wrote and was not told of yet; that is what becomes the known state.
+- **What a change was made from, on the device that hosts** (`ClientSession::submit`): the versions are the host's own, but this session, and its window, hear of a commit a moment later. `HostSession::changedSince` names what the commits in between changed: those keys count as not known, so the two are joined, or the writer is asked. A commit of this
+  device's own windows is known; **one that its service made (`m_ofService`: two changes brought together) is not**: a third change in just that moment pushed out the other device's. Only while the session is `Ready`: one that begins has no state of its own yet, and its window has read what the folder has (else `v0111q` and `v0114f` fail).
+- **A base for the story files** (`story::mergeFiles`, `before`): what the file was goes into the outbox with the change (`was`, as for items and sections), and `Work::commonOf` finds it. Without one, a changed mark never got through, and the window sent it again every half second.
+- Checks: `v0116w`, part `moment`: each moment is made on purpose, in the signal of the host's commit, not by luck.
+
 ## 0.116.0: the server is the main one of a project that was put on it (2027-01-01)
 - **The writer's rule** (2027-01-01): a project that was put on the NAS has the NAS as its main server, as long as the writer does not decide otherwise. Another device only stands in, for a while or for a week, and the project goes back the moment the server can be reached. No votes about that: this is no sync for several authors.
 - **Main server** (`Authority::mainServer`): a Quillbinder server (`PeerRecord::server`, `Service::isServer`) that is the *first* in the membership's order of hosts. Nothing new is stored: Put on the Server and Transfer Hosting on the server's page have set that place since 0.111.0. `ServiceControl::transferHosting` (a device's menu) sets it now, too, when the

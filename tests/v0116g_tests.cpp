@@ -21,11 +21,11 @@ static QStringList lineNames(PlotPage *g)
 static void twice(QWidget *w, const QPoint &p)
 {
     QTest::mouseClick(w, Qt::LeftButton, {}, p);
-    QTest::qWait(60);
+    letPass(60);
     QTest::mousePress(w, Qt::LeftButton, {}, p);
     QTest::mouseRelease(w, Qt::LeftButton, {}, p);
     QTest::mouseDClick(w, Qt::LeftButton, {}, p);
-    QTest::qWait(40);
+    letPass(40);
 }
 
 // ---------------------------------------------------------------- the plot lines
@@ -74,14 +74,14 @@ static void lines(const QString &W)
     QStringList entries;
     nextMenu(QS("Cancel"), &left, &entries);
     clickTop(g->table(), 0);
-    QTest::qWait(60);
+    letPass(60);
     check(entries.size() == 4 && entries.first().startsWith(QS("Name, Color")), QS("A click on a line's name opens its menu"), entries.join(QLatin1Char('|')));
     nextMenu(QS("Move to the Left"), &left);
     clickTop(g->table(), 0);
     check(!left, QS("The first line cannot go to the left"));
     nextMenu(QS("Move to the Right"), &right);
     clickTop(g->table(), 0);
-    QTest::qWait(60);
+    letPass(60);
     check(right && lineNames(g) == QStringList{QS("The two sisters"), QS("The stolen map"), QS("The ledger")}, QS("\"Move to the Right\""), lineNames(g).join(QLatin1Char('|')));
     nextMenu(QS("Name, Color, and Description..."));
     next(QS("plotLineDialog"), [](QWidget *w) {
@@ -109,7 +109,7 @@ static void lines(const QString &W)
         }
     });
     clickTop(g->table(), 0);
-    QTest::qWait(100);
+    letPass(100);
     check(asked.contains(QS("2 scenes")) && asked.contains(QS("The two sisters")) && board->lines().size() == 3, QS("Deleting a line asks first, and says in how many scenes it has notes"), asked);
     nextMenu(QS("Delete Plot Line..."));
     next(QString(), [&](QWidget *w) {
@@ -128,12 +128,12 @@ static void lines(const QString &W)
     auto *undo = s->findChild<QAction *>(QS("storyUndo"));
     check(undo && undo->isEnabled(), QS("(Undo can act)"));
     undo->trigger();
-    QTest::qWait(60);
+    letPass(60);
     check(lineNames(g).size() == 3 && lineNames(g).first() == QS("The two sisters") && board->note(b.scenes[0], all[1].id) == QS("Lena is not named.") && board->note(b.scenes[16], all[1].id) == QS("Lena is back."),
           QS("Undo brings the line back with its notes, in its place"), lineNames(g).join(QLatin1Char('|')));
     auto *redo = s->findChild<QAction *>(QS("storyRedo"));
     redo->trigger();
-    QTest::qWait(60);
+    letPass(60);
     check(lineNames(g).size() == 2, QS("... and Redo takes it away again"));
     undo->trigger();
     check(board->flush(), QS("(written)"));
@@ -174,7 +174,7 @@ static void notes(const QString &W)
     QTest::keyClicks(e, QS("and tears it up."));
     shot(s, QS("typing"));
     QTest::keyClick(e, Qt::Key_Return);
-    QTest::qWait(40);
+    letPass(40);
     check(board->note(b.scenes[1], sisters) == QS("Mara writes to Lena\nand tears it up.") && !cellEditor(g), QS("Shift+Enter begins a new line, Enter keeps the note"), board->note(b.scenes[1], sisters));
     check(until([&] { return QFileInfo::exists(noteFile(b, 1)); }, 3000), QS("... and it is in the project at once"));
     check(g->noteField(sisters)->toPlainText() == QS("Mara writes to Lena\nand tears it up."), QS("... and in the field beside the table"));
@@ -188,7 +188,7 @@ static void notes(const QString &W)
         return;
     QTest::keyClicks(e, QS("onas has seen it"));
     QTest::keyClick(e, Qt::Key_Tab);
-    QTest::qWait(40);
+    letPass(40);
     check(board->note(b.scenes[3], map).endsWith(QS("onas has seen it")), QS("... with what was typed"), board->note(b.scenes[3], map));
     if (QPlainTextEdit *more = cellEditor(g)) {
         check(t->currentIndex().column() == 1, QS("Tab goes on to the next line of the plot"));
@@ -196,7 +196,7 @@ static void notes(const QString &W)
     } else {
         check(false, QS("Tab goes on to the next line of the plot"));
     }
-    QTest::qWait(40);
+    letPass(40);
     // Esc
     t->setCurrentIndex(m->index(row(3), 0));
     t->setFocus();
@@ -207,7 +207,7 @@ static void notes(const QString &W)
         QTest::keyClicks(e, QS(" WRONG"));
         QTest::keyClick(e, Qt::Key_Escape);
     }
-    QTest::qWait(40);
+    letPass(40);
     check(!board->note(b.scenes[3], map).contains(QS("WRONG")) && s->isVisible(), QS("Esc leaves it as it was, and the window stays"));
     // an edit that is under way when the writer clicks elsewhere or goes to another page
     t->setCurrentIndex(m->index(row(4), 0));
@@ -216,14 +216,14 @@ static void notes(const QString &W)
     if (QPlainTextEdit *x = cellEditor(g))
         QTest::keyClicks(x, QS("The captain wants it."));
     click(t, row(6), 1);
-    QTest::qWait(40);
+    letPass(40);
     check(board->note(b.scenes[4], map) == QS("The captain wants it."), QS("A click on another cell keeps what was typed"), board->note(b.scenes[4], map));
     t->setCurrentIndex(m->index(row(6), 1));
     QTest::keyClick(t, Qt::Key_F2);
     if (QPlainTextEdit *x = cellEditor(g))
         QTest::keyClicks(x, QS("No word of her."));
     s->showTab(StoryWindow::AppearsTab);
-    QTest::qWait(40);
+    letPass(40);
     check(board->note(b.scenes[6], sisters) == QS("No word of her."), QS("... and so does another page of the window"), board->note(b.scenes[6], sisters));
     s->showTab(StoryWindow::PlotTab);
     // a finger: the first tap chooses, the next one opens
@@ -241,7 +241,7 @@ static void notes(const QString &W)
     if (e) {
         QTest::keyClicks(e, QS("They look for it here."));
         penTap(v, cellAt(t, row(8), 1));
-        QTest::qWait(40);
+        letPass(40);
     }
     check(board->note(b.scenes[7], map) == QS("They look for it here."), QS("... and a tap elsewhere keeps the note"), board->note(b.scenes[7], map));
     // the field beside the table
@@ -257,13 +257,13 @@ static void notes(const QString &W)
     bool can = false;
     nextMenu(QS("Delete the Note"), &can);
     emit t->customContextMenuRequested(cellAt(t, row(10), 0));
-    QTest::qWait(40);
+    letPass(40);
     check(can && board->note(b.scenes[10], map).isEmpty(), QS("The menu of a cell: \"Delete the Note\""));
     s->findChild<QAction *>(QS("storyUndo"))->trigger();
     check(board->note(b.scenes[10], map) == QS("Lena hides it. In the clock."), QS("... and Undo brings it back"));
     nextMenu(QS("Write a Note"), &can);
     emit t->customContextMenuRequested(cellAt(t, row(12), 1));
-    QTest::qWait(60);
+    letPass(60);
     check(can && cellEditor(g), QS("... and \"Write a Note\" opens it, without a double click or a key"));
     if (QPlainTextEdit *x = cellEditor(g))
         QTest::keyClick(x, Qt::Key_Escape);
@@ -414,7 +414,7 @@ static void tablet(const QString &W)
     board->setNote(b.scenes[10], map, QS("Lena versteckt sie."));
     StoryWindow *s = d.open(QS("storyPlot"));
     s->resize(784, 1180);
-    QTest::qWait(80);
+    letPass(80);
     click(s->plot()->table(), s->plot()->model()->rowOf(b.scenes[5]), 1);
     shot(s, QS("tablet-de"));
     check(s->minimumSizeHint().width() <= 750, QS("The window fits a tablet held upright"), QString::number(s->minimumSizeHint().width()));
