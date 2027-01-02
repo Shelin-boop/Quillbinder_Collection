@@ -1,0 +1,105 @@
+A-W15 outside-1: ime on
+A-W15 outside-1: rotate 0
+A-W15 outside-2: rotate 0
+A-W15 outside-3: screen series-start-finger-wide
+A-W15 outside-4: input text salt
+A-W15 outside-4: input keyevent 62
+A-W15 outside-4: input text roads
+A-W15 outside-5: screen series-books-finger-wide
+A-W15 outside-6: screen series-sheet-finger-wide
+A-W15 outside-7: input text lost
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text her
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text left
+A-W15 outside-7: input keyevent 62
+A-W15 outside-7: input text arm
+A-W15 outside-8: screen series-adds-finger-wide
+A-W15 outside-9: screen series-join-finger-wide
+A-W15 outside-10: screen series-join-list-finger-wide
+A-W15 outside-11: screen series-both-finger-wide
+A-W15 outside-12: rotate 1
+A-W15 outside-13: screen series-start-pen-upright
+A-W15 outside-14: input text salt
+A-W15 outside-14: input keyevent 62
+A-W15 outside-14: input text roads
+A-W15 outside-15: screen series-books-pen-upright
+A-W15 outside-16: screen series-sheet-pen-upright
+A-W15 outside-17: input text lost
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text her
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text left
+A-W15 outside-17: input keyevent 62
+A-W15 outside-17: input text arm
+A-W15 outside-18: screen series-adds-pen-upright
+A-W15 outside-19: screen series-join-pen-upright
+A-W15 outside-20: screen series-join-list-pen-upright
+A-W15 outside-21: screen series-both-pen-upright
+A-W15 outside-22: rotate 0
+A-W15 outside-22: ime off
+A-X04 outside-1: ime off
+A-X04 outside-1: rotate 0
+A-X04 outside-2: screen window
+A-X04 outside-3: screen window
+A-X04 outside-4: screen window
+A-X04 outside-5: screen window
+A-X04 outside-6: screen window
+A-X04 outside-7: screen window
+A-X04 outside-8: screen window
+A-X04 outside-9: screen window
+A-X04 outside-10: screen window
+A-X04 outside-11: screen window
+A-X04 outside-12: screen window
+A-T10 outside-1: ime off
+A-T10 outside-1: rotate 0
+A-T10 outside-2: screen window
+A-T10 outside-3: screen window
+A-T10 outside-4: screen window
+A-T10 outside-5: screen window
+A-T10 outside-6: screen window
+A-T10 outside-7: screen window
+A-T10 outside-8: screen window
+A-T10 outside-9: screen window
+A-T10 outside-10: screen window
+A-T10 outside-11: screen window
+A-T10 outside-12: screen window
+A-T10 outside-13: screen window
+A-P15 outside-1: ime off
+A-P15 outside-1: rotate 0
+A-P15 outside-2: screen window
+A-P15 outside-3: screen window
+A-P15 outside-4: screen window
+A-P15 outside-5: screen window
+A-P15 outside-6: screen window
+A-P15 outside-7: screen window
+A-P15 outside-8: screen window
+A-P15 outside-9: screen window
+A-P15 outside-10: screen window
+A-P15 outside-11: screen window
+A-P15 outside-12: screen window
+A-P15 outside-13: screen window
+A-P15 outside-14: screen window
+A-P15 outside-15: screen window
+A-P15 outside-16: screen window
+A-P15 outside-17: screen window
+A-P15 outside-18: screen window
+A-P15 outside-19: screen window
+A-X20 outside-1: ime off
+A-X20 outside-1: rotate 0
+A-X20 outside-2: screen window
+A-X20 outside-3: screen window
+A-X20 outside-4: screen window
+A-X20 outside-5: screen window
+A-X20 outside-6: screen window
+A-X20 outside-7: screen window
+A-X20 outside-8: screen window
+A-X20 outside-9: screen window
+A-X20 outside-10: screen window
+A-X20 outside-11: screen window
+A-X20 outside-12: screen window
+A-X20 outside-13: screen window
+A-X20 outside-14: screen window
+A-X20 outside-15: screen window
+A-X20 outside-16: screen window
+A-X20 outside-17: screen window
