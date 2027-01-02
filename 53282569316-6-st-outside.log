@@ -1,0 +1,105 @@
+A-W02 outside-1: ime on
+A-W02 outside-1: rotate 0
+A-W02 outside-2: input touchscreen swipe 1240 602 1240 602 90
+A-W02 outside-3: input keyevent 4
+A-W02 outside-4: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-5: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-6: input keyevent 4
+A-W02 outside-7: input touchscreen swipe 1128 542 1128 542 90
+A-W02 outside-8: rotate 1
+A-W02 outside-9: input touchscreen swipe 800 674 800 674 90
+A-W02 outside-10: rotate 0
+A-W02 outside-11: input keyevent 4
+A-W02 outside-12: ime off
+A-W18 outside-1: ime on
+A-W18 outside-1: rotate 0
+A-W18 outside-2: rotate 0
+A-W18 outside-3: input touchscreen draganddrop 410 130 2010 886 1800
+A-W18 outside-4: screen drag-plain-finger-wide
+A-W18 outside-5: input touchscreen draganddrop 1210 174 1210 68 1800
+A-W18 outside-6: input touchscreen draganddrop 410 86 2824 920 1800
+A-W18 outside-7: input touchscreen draganddrop 282 522 282 402 1800
+A-W18 outside-8: screen drag-binder-finger-wide
+A-W18 outside-9: input touchscreen draganddrop 1714 574 662 574 1800
+A-W18 outside-10: screen drag-card-finger-wide
+A-W18 outside-11: input touchscreen draganddrop 1234 510 992 510 1800
+A-W18 outside-12: screen drag-word-finger-wide
+A-W18 outside-13: input touchscreen draganddrop 1234 510 2824 920 1800
+A-W18 outside-14: rotate 0
+A-W18 outside-15: input stylus swipe 410 130 2010 886 1800
+A-W18 outside-16: screen drag-plain-pen-wide
+A-W18 outside-17: input stylus swipe 1210 174 1210 68 1800
+A-W18 outside-18: input stylus swipe 410 86 2824 920 1800
+A-W18 outside-19: input stylus swipe 282 482 282 402 1800
+A-W18 outside-20: screen drag-binder-pen-wide
+A-W18 outside-21: input stylus swipe 1254 574 662 574 1800
+A-W18 outside-22: screen drag-card-pen-wide
+A-W18 outside-23: input stylus swipe 1234 510 992 510 1800
+A-W18 outside-24: screen drag-word-pen-wide
+A-W18 outside-25: input stylus swipe 1234 510 2824 920 1800
+A-W18 outside-26: rotate 0
+A-W18 outside-26: ime off
+A-X05 outside-1: ime off
+A-X05 outside-1: rotate 0
+A-X05 outside-2: screen window
+A-X05 outside-3: screen window
+A-X05 outside-4: screen window
+A-X05 outside-5: screen window
+A-X05 outside-6: screen window
+A-X05 outside-7: screen window
+A-X05 outside-8: screen window
+A-X05 outside-9: screen window
+A-X05 outside-10: screen window
+A-X05 outside-11: screen window
+A-X05 outside-12: screen window
+A-X05 outside-13: screen window
+A-X05 outside-14: screen window
+A-T11 outside-1: ime off
+A-T11 outside-1: rotate 0
+A-T11 outside-2: screen window
+A-T11 outside-3: screen window
+A-T11 outside-4: screen window
+A-T11 outside-5: screen window
+A-T11 outside-6: screen window
+A-T11 outside-7: screen window
+A-T11 outside-8: screen window
+A-T11 outside-9: screen window
+A-T11 outside-10: screen window
+A-T11 outside-11: screen window
+A-T11 outside-12: screen window
+A-T11 outside-13: screen window
+A-T11 outside-14: screen window
+A-T11 outside-15: screen window
+A-T11 outside-16: screen window
+A-P16 outside-1: ime off
+A-P16 outside-1: rotate 0
+A-P16 outside-2: screen window
+A-P16 outside-3: screen window
+A-P16 outside-4: screen window
+A-P16 outside-5: screen window
+A-P16 outside-6: screen window
+A-P16 outside-7: screen window
+A-P16 outside-8: screen window
+A-P16 outside-9: screen window
+A-P16 outside-10: screen window
+A-P16 outside-11: screen window
+A-P16 outside-12: screen window
+A-P16 outside-13: screen window
+A-X21 outside-1: ime off
+A-X21 outside-1: rotate 0
+A-X21 outside-2: screen window
+A-X21 outside-3: screen window
+A-X21 outside-4: screen window
+A-X21 outside-5: screen window
+A-X21 outside-6: screen window
+A-X21 outside-7: screen window
+A-X21 outside-8: screen window
+A-X21 outside-9: screen window
+A-X21 outside-10: screen window
+A-X21 outside-11: screen window
+A-X21 outside-12: screen window
+A-X21 outside-13: screen window
+A-X21 outside-14: screen window
+A-X21 outside-15: screen window
+A-X21 outside-16: screen window
+A-X21 outside-17: screen window
