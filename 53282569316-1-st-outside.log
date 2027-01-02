@@ -1,0 +1,102 @@
+A-C01 Android's record of process 8667: there after 0 s
+          timestamp=2027-01-02 10:48:47.145 pid=8667 realUid=10150 packageUid=10150 definingUid=10150 user=0
+          process=io.github.shelin_boop.quillbinder.systemtest reason=5 (APP CRASH(NATIVE)) subreason=0 (UNKNOWN) status=11
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
+01-02 10:32:51.185 I/am_kill (  640): [0,1521,android.ext.services,0,change android.ext.services,120396]
+01-02 10:32:51.581 I/am_kill (  640): [0,1544,com.android.devicelockcontroller,100,change com.android.devicelockcontroller,123980]
+01-02 10:32:53.485 I/am_kill (  640): [0,2203,com.android.healthconnect.controller,0,change com.android.healthconnect.controller,111564]
+01-02 10:32:53.925 I/am_kill (  640): [0,2236,com.android.nfc,905,change com.android.nfc,107340]
+01-02 10:48:47.143 I/am_crash( 2520): [2520,0,io.github.shelin_boop.quillbinder.systemtest,816332356,Native crash,Segmentation fault,unknown,0,0]
+01-02 10:48:58.798 D/AndroidRuntime( 8881): Shutting down VM
+01-02 10:48:58.798 E/AndroidRuntime( 8881): FATAL EXCEPTION: main
+01-02 10:48:58.798 E/AndroidRuntime( 8881): Process: io.github.shelin_boop.quillbinder.systemtest, PID: 8881
+01-02 10:48:58.798 E/AndroidRuntime( 8881): android.app.RemoteServiceException$CrashedByAdbException: shell-induced crash
+01-02 10:48:58.799 I/am_crash( 2520): [8881,0,io.github.shelin_boop.quillbinder.systemtest,816332356,android.app.RemoteServiceException$CrashedByAdbException,shell-induced crash,ActivityThread.java,2377,0]
+A-C01@java outside-1: crash
+A-C01@java Android's record of process 8881: there after 0 s
+          timestamp=2027-01-02 10:48:58.801 pid=8881 realUid=10150 packageUid=10150 definingUid=10150 user=0
+          process=io.github.shelin_boop.quillbinder.systemtest reason=4 (APP CRASH(EXCEPTION)) subreason=0 (UNKNOWN) status=0
+          importance=100 pss=0.00 rss=0.00 description=crash state=empty trace=null
+A-W13 outside-1: ime on
+A-W13 outside-1: rotate 0
+A-W13 outside-2: rotate 0
+A-W13 outside-3: screen colors-text-finger-wide
+A-W13 outside-4: screen text-blue-finger-wide
+A-W13 outside-5: input text z
+A-W13 outside-6: screen colors-highlight-finger-wide
+A-W13 outside-7: screen highlight-blue-finger-wide
+A-W13 outside-8: input text z
+A-W13 outside-9: input keyevent 4
+A-W13 outside-10: screen colors-edge-finger-wide
+A-W13 outside-11: rotate 1
+A-W13 outside-12: screen colors-text-pen-upright
+A-W13 outside-13: screen text-blue-pen-upright
+A-W13 outside-14: input text z
+A-W13 outside-15: screen colors-highlight-pen-upright
+A-W13 outside-16: screen highlight-blue-pen-upright
+A-W13 outside-17: input text z
+A-W13 outside-18: input keyevent 4
+A-W13 outside-19: screen colors-edge-pen-upright
+A-W13 outside-20: rotate 0
+A-W13 outside-20: ime off
+A-T04 outside-1: ime off
+A-T04 outside-1: rotate 0
+A-T04 outside-2: screen window
+A-T04 outside-3: screen window
+A-T04 outside-4: screen window
+A-T04 outside-5: screen window
+A-T04 outside-6: screen window
+A-T04 outside-7: screen window
+A-T04 outside-8: screen window
+A-T04 outside-9: screen window
+A-T04 outside-10: screen window
+A-T04 outside-11: screen window
+A-T04 outside-12: screen window
+A-P09 outside-1: ime off
+A-P09 outside-1: rotate 0
+A-P09 outside-2: screen window
+A-P09 outside-3: screen window
+A-P09 outside-4: screen window
+A-P09 outside-5: screen window
+A-P09 outside-6: screen window
+A-P09 outside-7: screen window
+A-P09 outside-8: screen window
+A-P09 outside-9: screen window
+A-P09 outside-10: screen window
+A-P09 outside-11: screen window
+A-P09 outside-12: screen window
+A-P09 outside-13: screen window
+A-P09 outside-14: screen window
+A-X14 outside-1: ime off
+A-X14 outside-1: rotate 0
+A-X14 outside-2: screen window
+A-X14 outside-3: screen window
+A-X14 outside-4: screen window
+A-X14 outside-5: screen window
+A-X14 outside-6: screen window
+A-X14 outside-7: screen window
+A-X14 outside-8: screen window
+A-X14 outside-9: screen window
+A-X14 outside-10: screen window
+A-X14 outside-11: screen window
+A-X14 outside-12: screen window
+A-X14 outside-13: screen window
+A-T20 outside-1: ime off
+A-T20 outside-1: rotate 0
+A-T20 outside-2: screen window
+A-T20 outside-3: screen window
+A-T20 outside-4: screen window
+A-T20 outside-5: screen window
+A-T20 outside-6: screen window
+A-T20 outside-7: screen window
+A-T20 outside-8: screen window
+A-T20 outside-9: screen window
+A-T20 outside-10: screen window
+A-T20 outside-11: screen window
+A-T20 outside-12: screen window
+A-T20 outside-13: screen window
+A-T20 outside-14: screen window
+A-T20 outside-15: screen window
+A-T20 outside-16: screen window
+A-T20 outside-17: screen window
+A-T20 outside-18: screen window
