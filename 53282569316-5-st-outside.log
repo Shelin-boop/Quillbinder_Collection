@@ -1,0 +1,103 @@
+A-W01 outside-1: size 960x1200
+A-W01 outside-2: size reset
+A-W17 outside-1: ime on
+A-W17 outside-1: rotate 0
+A-W17 outside-2: rotate 0
+A-W17 outside-3: input text stolen
+A-W17 outside-3: input keyevent 62
+A-W17 outside-3: input text map
+A-W17 outside-4: screen story-line-finger-wide
+A-W17 outside-5: screen story-grid-finger-wide
+A-W17 outside-6: input text nobody
+A-W17 outside-6: input keyevent 62
+A-W17 outside-6: input text saw
+A-W17 outside-6: input keyevent 62
+A-W17 outside-6: input text it
+A-W17 outside-7: screen story-typing-finger-wide
+A-W17 outside-8: input keyevent 66
+A-W17 outside-9: screen story-who-finger-wide
+A-W17 outside-10: input touchscreen draganddrop 582 1564 412 484 1800
+A-W17 outside-11: screen story-time-finger-wide
+A-W17 outside-12: input keyevent 4
+A-W17 outside-13: rotate 1
+A-W17 outside-14: input text stolen
+A-W17 outside-14: input keyevent 62
+A-W17 outside-14: input text map
+A-W17 outside-15: screen story-line-pen-upright
+A-W17 outside-16: screen story-grid-pen-upright
+A-W17 outside-17: input text nobody
+A-W17 outside-17: input keyevent 62
+A-W17 outside-17: input text saw
+A-W17 outside-17: input keyevent 62
+A-W17 outside-17: input text it
+A-W17 outside-18: screen story-typing-pen-upright
+A-W17 outside-19: input keyevent 66
+A-W17 outside-20: screen story-who-pen-upright
+A-W17 outside-21: input stylus swipe 582 2670 412 484 1800
+A-W17 outside-22: screen story-time-pen-upright
+A-W17 outside-23: rotate 0
+A-W17 outside-23: ime off
+A-P05 outside-1: ime off
+A-P05 outside-1: rotate 0
+A-P05 outside-2: screen window
+A-P05 outside-3: screen window
+A-P05 outside-4: screen window
+A-P05 outside-5: screen window
+A-P05 outside-6: screen window
+A-P05 outside-7: screen window
+A-P05 outside-8: screen window
+A-P05 outside-9: screen window
+A-P05 outside-10: screen window
+A-P05 outside-11: screen window
+A-P05 outside-12: screen window
+A-P05 outside-13: screen window
+A-P05 outside-14: screen window
+A-P05 outside-15: screen window
+A-X10 outside-1: ime off
+A-X10 outside-1: rotate 0
+A-X10 outside-2: screen window
+A-X10 outside-3: screen window
+A-X10 outside-4: screen window
+A-X10 outside-5: screen window
+A-X10 outside-6: screen window
+A-X10 outside-7: screen window
+A-X10 outside-8: screen window
+A-X10 outside-9: screen window
+A-X10 outside-10: screen window
+A-X10 outside-11: screen window
+A-X10 outside-12: screen window
+A-X10 outside-13: screen window
+A-T16 outside-1: ime off
+A-T16 outside-1: rotate 0
+A-T16 outside-2: screen window
+A-T16 outside-3: screen window
+A-T16 outside-4: screen window
+A-T16 outside-5: screen window
+A-T16 outside-6: screen window
+A-T16 outside-7: screen window
+A-T16 outside-8: screen window
+A-T16 outside-9: screen window
+A-T16 outside-10: screen window
+A-T16 outside-11: screen window
+A-T16 outside-12: screen window
+A-T16 outside-13: screen window
+A-P21 outside-1: ime off
+A-P21 outside-1: rotate 0
+A-P21 outside-2: screen window
+A-P21 outside-3: screen window
+A-P21 outside-4: screen window
+A-P21 outside-5: screen window
+A-P21 outside-6: screen window
+A-P21 outside-7: screen window
+A-P21 outside-8: screen window
+A-P21 outside-9: screen window
+A-P21 outside-10: screen window
+A-P21 outside-11: screen window
+A-P21 outside-12: screen window
+A-P21 outside-13: screen window
+A-P21 outside-14: screen window
+A-P21 outside-15: screen window
+A-P21 outside-16: screen window
+A-P21 outside-17: screen window
+A-P21 outside-18: screen window
+A-P21 outside-19: screen window
