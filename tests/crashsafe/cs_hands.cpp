@@ -105,6 +105,7 @@
 #include <QPointer>
 #include <QProgressDialog>
 #include <QPushButton>
+#include <QRadioButton>
 #include <QRegularExpression>
 #include <QScrollArea>
 #include <QScrollBar>
@@ -4709,7 +4710,9 @@ struct Round {
         const QObject guard;
         bool clicked = false;
         QObject::connect(b, &QAbstractButton::clicked, &guard, [&] { clicked = true; });
-        tap(b, b->rect(), QLatin1String(name));
+        // (a choice and a tick take a tap on their mark or their words, not beside them: the row goes on behind the words)
+        const bool words = qobject_cast<QRadioButton *>(b) || qobject_cast<QCheckBox *>(b);
+        tap(b, words ? QRect(0, 0, qMin(b->width(), b->sizeHint().width()), b->height()) : b->rect(), QLatin1String(name));
         const bool ok = waitFor([&] { return clicked || !still; }, 2500);
         check(ok, who + QStringLiteral("... and a tap presses it"), hand.way());
         return ok;
@@ -5344,14 +5347,14 @@ void caseAW17()
                 list->scrollToItem(it);
                 page->table()->scrollTo(page->model()->index(0, column));
                 settle(400);
-                // (the finger rests before it takes something along; a pen and a mouse need not)
-                const QPointF from = list->visualItemRect(it).center(), to = list->viewport()->mapFrom(sw, page->table()->viewport()->mapTo(sw, page->table()->visualRect(page->model()->index(0, column)).center()));
-                r.hand.begin(r.tag + QStringLiteral(" drag"));
-                if (finger)
-                    r.hand.draw(list->viewport(), {from, from, to, to}, 1230, 0.5);
-                else
-                    r.hand.draw(list->viewport(), {from, to, to}, 900, 0.5);
-                check(waitFor([&] { return board->time(scenes[3]).when == board->time(scenes[0]).when; }, 4000), who + QStringLiteral("a scene is dragged onto another one: it happens at the same time"), r.hand.way());
+                // (the finger rests before it takes something along; a pen and a mouse need not. A drag is Android's own, which takes over a finger or a
+                // pen that the system knows: one that the test gives to the window alone starts none, so Android's own command draws here)
+                const QPoint from = plat::droid::onScreen(list->viewport(), list->viewport()->mapToGlobal(list->visualItemRect(it).center()));
+                story::StoryTable *table = page->table();
+                const QPoint to = plat::droid::onScreen(table->viewport(), table->viewport()->mapToGlobal(table->visualRect(page->model()->index(0, column)).center()));
+                const bool drawn = outsideSteps({QStringLiteral("input %1 %2 %3 %4 %5 1800").arg(finger ? QStringLiteral("touchscreen draganddrop") : QStringLiteral("stylus swipe")).arg(from.x()).arg(from.y()).arg(to.x()).arg(to.y())}, 30000);
+                check(waitFor([&] { return board->time(scenes[3]).when == board->time(scenes[0]).when; }, 4000), who + QStringLiteral("a scene is dragged onto another one: it happens at the same time"),
+                      QStringLiteral("from %1,%2 to %3,%4%5, the scene shown: %6").arg(from.x()).arg(from.y()).arg(to.x()).arg(to.y()).arg(drawn ? QString() : QStringLiteral(" (not drawn)")).arg(int(scenes.indexOf(page->scene())) + 1));
             } else {
                 check(false, who + QStringLiteral("(the scene to be dragged is in the list)"));
             }
